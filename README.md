@@ -1,43 +1,102 @@
 # 🚋 Leave Now
 
-**Tür 4** im App-Adventskalender [24times26](https://github.com/24times26/mng-overview) · Freitag, 4. Dezember 2026 · Lifehelp
+**Tür 4** im App-Adventskalender [24times26](https://github.com/24times26/mng-overview) · Freitag, 4. Dezember 2026 · Lifehelp (LH-01)
 
-> Grosser Countdown, wann du los musst, um Tram oder Zug zu erwischen.
+A countdown to when you must leave the house to catch your tram or train, for people in Swiss cities who are always running late. One screen, one number, a background colour that gets louder as time runs out, and a verdict that ranges from "Plenty of time." to "Pray. It's Switzerland. It won't be late."
 
-## MVP / PoC
+**Open:** https://24times26.github.io/04-leave-now/ or `index.html` in a browser. It's a single self-contained file with the fonts embedded.
 
-- [ ] Haltestelle suchen (transport.opendata.ch `/locations`)
-- [ ] Gehzeit in Minuten einstellen
-- [ ] Nächste Abfahrten (`/stationboard`)
-- [ ] Countdown «Los in 4 Min» = Abfahrt − Gehzeit − jetzt, Farbe grün/gelb/rot
-- [ ] Favoriten lokal, Refresh alle 30 s
+## What it does
 
-**Fertig, wenn** Für meine Haltestelle sehe ich sofort, wann ich los muss.
+- Pick your stop manually, or use **Nearby** (needs https): it finds the closest stops and estimates the walking time.
+- Optional **destination**: only shows connections that actually get you there. That solves stops with many lines and directions. Without a destination, you can filter by line or direction.
+- Three speeds decide the state, from leaving now: walk (plus a shoe buffer), run (walk ÷ 1.7), full sprint (walk ÷ 3).
 
-## Optionale Ziel-Funktionen
+| State | When | Colour |
+| --- | --- | --- |
+| Plenty of time. | more than 10 min until you must leave | paper |
+| You're fine. | 5–10 min | cobalt |
+| Shoes. Now. | 2–5 min | brass |
+| Leave. Now. | under 2 min ("Still fine." in the last 60 s) | vermilion |
+| Run. | only a jog makes it | Swiss red |
+| Full sprint. | only an all-out sprint makes it | ink / vermilion |
+| Pray. | not even a sprint, but it hasn't left: needs a delay | night / brass |
+| Gone. | missed it | ink |
 
-- [ ] Nach Linie und Richtung filtern
-- [ ] Verspätungen anzeigen
-- [ ] Mehrere Favoriten als Kacheln
-- [ ] Ton 1 Min vor «Los» (bei offener App)
-- [ ] Startbildschirm-Link pro Haltestelle (URL-Parameter)
+Live data comes from the free [transport.opendata.ch](https://transport.opendata.ch) API (stationboard, connections, locations), refreshed every 45 s and including delays. Settings are saved in the browser.
 
-## Rahmen
+## Zuricc
 
-- Eine einzelne `index.html`, kein Build-Schritt, läuft im Handy-Browser
-- Daten nur lokal (localStorage oder URL), kein Login, kein eigener Server
-- Max. 2h aktives Prompting · geschätzt 1h
-- Technik: api · Risiko: Verspätungen nur teilweise in den Daten
-- Ähnlichster bekannter Titel: 70% Transit (Abfahrts-Countdown, «GO»)
+The app's own typeface, a Helvetica-style grotesk derived from **Inter Tight** (SIL Open Font License 1.1, see `fonts/OFL.txt`):
 
-## Bauen
+- full stops, colons and the dots of ! and ? are **diamonds**; i and j keep **square** dots
+- apostrophes and commas are **slanted bars**
+- **tabular figures** by default, so the clock never jitters
+- **Zuricc Display** adds a **split-flap cut** through the middle of every glyph (used for the clock digits only)
 
-Den Inhalt von [`PROMPT.md`](PROMPT.md) in Claude, ChatGPT oder ein anderes Modell geben und das Ergebnis als `index.html` speichern.
+The clock's colon is two CSS squares that rest as diamonds and turn 45° every 10 s (every second when it's urgent).
+
+As an OFL derivative, Zuricc may be shared, bundled and sold *with* software, but not sold on its own, and it must stay under the OFL.
+
+## Files
+
+```
+index.html          the built app (open this)
+src/app.html        source, with font placeholders
+src/build.py        embeds fonts/ into index.html: python3 src/build.py
+fonts/              Zuricc (400, 500, 700, 900), Zuricc Display (900), OFL.txt
+tools/make_zuricc.py  builds Zuricc from Inter Tight (needs fonttools, brotli, skia-pathops)
+```
+
+Rebuild the fonts from `@fontsource/inter-tight` (`npm pack @fontsource/inter-tight`):
+
+```
+python3 tools/make_zuricc.py <inter-tight-latin-900-normal.woff2> fonts/Zuricc-Black.woff2 Black
+python3 tools/make_zuricc.py <inter-tight-latin-900-normal.woff2> fonts/ZuriccDisplay-Black.woff2 Black display
+```
+
+## Open ideas
+
+Not built yet. Roughly in order of effort, smallest first.
+
+**Verify and ship**
+- Turn on GitHub Pages and test live timetable calls and location search from a real phone. So far only tested with mocked data.
+- Add a web app manifest and icon, so "Add to Home Screen" gives a proper full-screen app.
+
+**Tuning**
+- "How fast are you?" setting for the jog (now ÷ 1.7) and full-sprint (now ÷ 3) factors.
+- Favourite stops: save a few (home, office, gym) and switch with one tap.
+- Better copy for night-service and Sunday gaps ("Next tram: tomorrow. Sleep.").
+
+**Routines, alarms, calendar** (the bigger step)
+- **Routines:** "Weekdays, to Hardbrücke, arrive by 08:30". The timetable API can search backwards from an arrival time, so the app opens already pointed at the right trip.
+- **Alarm:** a web page can't ring while it's closed. Pair each routine with a phone alarm or reminder at the leave time; while the page is open, a notification can do it.
+- **Calendar:** take the next event's location as the destination and its start time as the arrive-by time. Needs a calendar connection.
+
+**Fun**
+- Punctuality stats: an "I'm out the door" button that logs whether you made it ("Your punctuality this week: 43%").
+- Voice lines: the verdict spoken aloud when the state changes.
+
+**The physical device**
+- An ESP32 (about CHF 10) by the front door with an LED ring or small e-ink screen: same API, same states, readable while putting your jacket on.
+- A small speaker for the voice lines, and a snooze button that only ever answers "No. Go now."
+- Later: phone home-screen widget and watch complication.
+
+**Typeface**
+- Option: diamond dots on i and j too (one-line change in `tools/make_zuricc.py`).
+- To sell Zuricc as a font on its own, the letterforms would have to be drawn from scratch rather than derived from Inter Tight (OFL forbids selling it by itself).
 
 ## Log
 
-- Modell(e):
-- Aktive Prompting-Zeit:
-- Von Hand korrigiert:
-- Bester Prompt:
+- Category: 🧭 Life
+- One-liner: A split-flap countdown to the moment you must leave, with opinions about your lateness.
+- Models / tools used: Claude Opus 5.5 (claude.ai)
+- Prompting time (active): _to fill in_
+- Hand fixes needed: none so far
+- Best prompt (the one that unlocked it): _to fill in_
+- What I'd do differently: _to fill in_
 - Link: https://24times26.github.io/04-leave-now/
+
+The original build prompt from the calendar scaffold is in [`PROMPT.md`](PROMPT.md).
+
+Not affiliated with SBB, VBZ or any transport operator.

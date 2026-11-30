@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EFEDE8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Leave Now</title>
+<style>
+/* VOICE: deadpan; one verdict, one number, one connection
+   IDEA: a split-flap station board that has opinions about you
+   PICTURE: the countdown in Zuricc Display, cut like a flap, colon of two squares that turn
+   COLOUR+TYPE: paper → cobalt → brass → vermilion → Swiss red → ink; Zuricc Black + Display
+   LAYOUT: header / verdict / clock / one heavy rule + connection. Landscape: clock left, words right */
+@font-face{font-family:Zuricc;font-weight:400;font-display:block;src:url(data:font/woff2;base64,__FONT_Regular__) format("woff2")}
+@font-face{font-family:Zuricc;font-weight:700;font-display:block;src:url(data:font/woff2;base64,__FONT_Bold__) format("woff2")}
+@font-face{font-family:Zuricc;font-weight:900;font-display:block;src:url(data:font/woff2;base64,__FONT_Black__) format("woff2")}
+@font-face{font-family:"Zuricc Display";font-weight:900;font-display:block;src:url(data:font/woff2;base64,__FONT_DisplayBlack__) format("woff2")}
+
+:root{
+  --paper:#EFEDE8; --ink:#0D0D0D; --stone:#B9B4AA;
+  --cobalt:#2340B8; --night:#0B1A4A; --brass:#E4B22F; --vermilion:#FF4A1C; --red:#C80A1C;
+  --pad:clamp(18px,5vmin,44px);
+  --t-s:clamp(14px,2vmin,16px);
+  --t-m:clamp(20px,3.4vmin,30px);
+  --t-l:clamp(44px,min(17vw,9vh),120px);
+  --heavy:3px;
+  --bg:var(--paper); --fg:var(--ink);
+}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font:400 var(--t-s)/1.3 Zuricc,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  transition:background-color .5s,color .5s;-webkit-font-smoothing:antialiased}
+body[data-s=plenty]{--bg:var(--paper);--fg:var(--ink)}
+body[data-s=fine]{--bg:var(--cobalt);--fg:var(--paper)}
+body[data-s=shoes]{--bg:var(--brass);--fg:var(--ink)}
+body[data-s=go]{--bg:var(--vermilion);--fg:var(--ink)}
+body[data-s=run]{--bg:var(--red);--fg:var(--paper)}
+body[data-s=bolt]{--bg:var(--ink);--fg:var(--vermilion)}
+body[data-s=light]{--bg:var(--night);--fg:var(--brass)}
+body[data-s=gone],body[data-s=setup]{--bg:var(--ink);--fg:var(--paper)}
+
+.frame{height:100dvh;display:grid;
+  padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"top" "mood" "clock" "info";row-gap:clamp(14px,3vmin,28px)}
+.top{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.where{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.where span{font-weight:400}
+.btn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-height:44px;min-width:44px;margin-block:-12px;text-align:right;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+.mood{grid-area:mood;font-weight:900;font-size:var(--t-l);line-height:.9;letter-spacing:-.04em;margin-top:clamp(8px,3vh,40px);text-wrap:balance}
+.aside{display:block;font-weight:400;font-size:var(--t-s);letter-spacing:0;line-height:1.3;margin-top:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.clock{grid-area:clock;container-type:size;display:flex;align-items:flex-end;min-height:0}
+#clock{font-family:"Zuricc Display",Zuricc,sans-serif;font-weight:900;line-height:.73;letter-spacing:-.05em;white-space:nowrap;
+  font-size:min(calc(100cqw / var(--w,3)),118cqh);margin-left:-.04em}
+.colon{display:inline-block;position:relative;width:.17em;height:.73em;margin:0 .07em 0 .13em;vertical-align:baseline}
+.colon i{position:absolute;left:0;width:.17em;height:.17em;background:currentColor;
+  transform:rotate(var(--rot,45deg));transition:transform .8s cubic-bezier(.7,0,.2,1)}
+.colon i:first-child{bottom:.46em}.colon i:last-child{bottom:.1em}
+
+.info{grid-area:info;border-top:var(--heavy) solid currentColor;padding-top:clamp(10px,1.8vmin,16px);display:grid;gap:6px}
+.conn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:baseline;font-size:var(--t-m);line-height:1.1}
+.ln{font-weight:900}
+.to{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{font-weight:900;white-space:nowrap}
+.meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta b{font-weight:700}
+.alt{font-weight:700}
+
+@media (orientation:landscape){
+  .frame{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top top" "clock mood" "clock info";column-gap:clamp(24px,5vw,72px)}
+  .clock{align-items:flex-end}
+  .mood{align-self:end;font-size:clamp(34px,8.5vh,80px)}
+}
+@media (orientation:landscape) and (max-height:430px){.aside,.alt{display:none}}
+@media (prefers-reduced-motion:reduce){body{transition:none}.colon i{transition:none}}
+
+/* settings sheet */
+dialog{border:0;padding:0;margin:auto;width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 16px);background:var(--paper);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(13,13,13,.78)}
+form{padding:24px;display:grid;gap:20px}
+.sh{display:flex;justify-content:space-between;align-items:center;border-bottom:var(--heavy) solid var(--ink);padding-bottom:12px}
+.sh h2{font-weight:900;font-size:36px;letter-spacing:-.035em;line-height:1}
+fieldset{border:0;padding:0;display:grid;gap:8px}
+legend,label{font-size:14px;font-weight:700}
+label{display:grid;gap:6px}
+label i,legend i{font-style:normal;font-weight:400}
+input{font:inherit;font-size:17px;min-height:44px;border:0;border-bottom:1px solid var(--ink);background:transparent;padding:0;width:100%;border-radius:0;color:inherit}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.seg button{font:inherit;font-size:15px;font-weight:700;min-height:44px;border:0;background:none;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.hits{display:grid}
+.hits button{font:inherit;font-size:16px;text-align:left;min-height:44px;border:0;border-bottom:1px solid var(--stone);background:none;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;gap:12px;padding:0}
+.hits button[aria-pressed=true]{font-weight:900}
+.hits button span{white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.msg{font-size:14px;font-weight:700;color:var(--red)}
+.msg:empty{display:none}
+.go{font:inherit;font-weight:900;font-size:18px;min-height:56px;border:0;background:var(--ink);color:var(--paper);cursor:pointer}
+.ghost{font:inherit;font-size:15px;font-weight:700;min-height:44px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+details summary{font-size:14px;font-weight:700;cursor:pointer;min-height:32px}
+details[open]{display:grid;gap:12px}
+.src{font-size:12px}
+</style>
+</head>
+<body data-s="setup">
+<div class="frame">
+  <header class="top">
+    <div class="where" id="where">Leave Now</div>
+    <button class="btn" id="openSet" type="button" aria-label="Settings">Set</button>
+  </header>
+  <p class="mood" id="mood">Where do you live?<span class="aside">Pick a stop, or let me find the nearest one.</span></p>
+  <div class="clock"><div id="clock" aria-label="Time until you leave"><span id="mm">0</span><span class="colon" aria-hidden="true"><i></i><i></i></span><span id="ss">00</span></div></div>
+  <div class="info" id="info"></div>
+</div>
+
+<dialog id="set">
+  <form id="f">
+    <div class="sh"><h2>Setup</h2><button type="button" class="btn" id="close">Close</button></div>
+
+    <fieldset>
+      <legend>From</legend>
+      <div class="seg" role="group">
+        <button type="button" id="mNear" aria-pressed="true">Nearby</button>
+        <button type="button" id="mPick" aria-pressed="false">Pick a stop</button>
+      </div>
+      <button type="button" class="ghost" id="locate">Use my location</button>
+      <label id="qWrap" hidden>Stop <input id="q" autocomplete="off" placeholder="e.g. Zürich, Kalkbreite"></label>
+      <div class="hits" id="hits"></div>
+      <p class="msg" id="fromMsg"></p>
+    </fieldset>
+
+    <div class="two">
+      <label>Walk to stop, min <input id="walk" type="number" inputmode="numeric" min="0" max="60" value="5"></label>
+      <label>Shoe buffer, min <input id="buf" type="number" inputmode="numeric" min="0" max="15" value="1"></label>
+    </div>
+
+    <fieldset>
+      <legend>Going to <i>· optional, solves the many-lines problem</i></legend>
+      <input id="dq" autocomplete="off" placeholder="e.g. Zürich Hardbrücke" aria-label="Destination">
+      <div class="hits" id="dhits"></div>
+    </fieldset>
+
+    <details id="adv">
+      <summary>No destination? Filter lines</summary>
+      <label>Only lines <i>· comma separated: 4, 10, S8</i><input id="lines" autocomplete="off"></label>
+      <label>Direction contains <i>· e.g. Bahnhof</i><input id="dir" autocomplete="off"></label>
+    </details>
+
+    <p class="msg" id="msg"></p>
+    <button class="go" type="submit">Save</button>
+    <p class="src">Live timetable data from transport.opendata.ch. Settings stay on this device.</p>
+  </form>
+</dialog>
+
+<script>
+{
+const API = 'https://transport.opendata.ch/v1/';
+const $ = id => document.getElementById(id);
+const JOG = 1.7, BOLT = 3, POLL = 45000, WALK_M_PER_MIN = 80, DETOUR = 1.3;
+
+const COPY = {
+  plenty:[['Plenty of time.','Make another coffee.'],['Relax.','Nobody is ever this early.'],['No rush.','Enjoy it. It’s rare.']],
+  fine:  [['You’re fine.','Probably.'],['All good.','Famous last words.'],['Fine.','Find your keys.']],
+  shoes: [['Shoes. Now.','Not after this video.'],['Keys. Phone.','In that order.'],['Tight.','This is not a drill.']],
+  go:    [['Leave. Now.','The door is right there.'],['Go.','Not to the bathroom. Out.'],['Now.','You knew this was coming.']],
+  run:   [['Run.','Dignity optional.'],['Jog. Briskly.','Straps tight.'],['Run for it.','The tram does not negotiate.']],
+  bolt:  [['Full sprint.','Everything you’ve got.'],['Bolt.','Like the wind. Faster.'],['Sprint.','Leave the dignity at home.']],
+  light: [['Pray.','It’s Switzerland. It won’t be late.'],['Lightspeed.','It’s Switzerland. It won’t be late.'],['Hope.','It’s Switzerland. It won’t be late.']],
+  gone:  [['Gone.','There will be another one.'],['Missed it.','As is tradition.'],['Still fine.','Said nobody on that platform.']]
+};
+
+// ---------- settings ----------
+const DEF = {mode:'near', id:null, name:null, walk:5, buf:1, dest:null, destName:null, lines:'', dir:''};
+let cfg = {...DEF};
+try { cfg = {...DEF, ...JSON.parse(localStorage.getItem('leavenow') || '{}')}; } catch(e){}
+const save = () => { try { localStorage.setItem('leavenow', JSON.stringify(cfg)); } catch(e){} };
+
+// ---------- data ----------
+let deps = [], last = 0, err = '', loaded = false;
+const parseT = s => s ? Date.parse(s.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) : NaN;
+const TRAIN = ['S','IR','IC','RE','R','EC','ICE','TGV','SN','PE'];
+const lineOf = j => { const n=(j.number||'').trim(), c=(j.category||'').trim();
+  return TRAIN.includes(c) && n && !n.startsWith(c) ? c+n : (n || c || '·'); };
+const timeOf = st => { const p = parseT(st.prognosis && st.prognosis.departure);
+  return isNaN(p) ? st.departureTimestamp*1000 + (st.delay||0)*60000 : p; };
+
+async function load(){
+  if (!cfg.id) return;
+  try {
+    if (cfg.dest) {
+      // Destination mode: only departures that actually get you there
+      const r = await fetch(`${API}connections?from=${encodeURIComponent(cfg.id)}&to=${encodeURIComponent(cfg.dest)}&limit=6`);
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      const d = await r.json();
+      deps = (d.connections||[]).map(c => {
+        const sec = (c.sections||[]).find(s => s.journey) || {};
+        const j = sec.journey || {};
+        const dep = sec.departure || c.from;
+        const t = timeOf(dep);
+        return {line: lineOf(j), to: j.to || cfg.destName, t, delay: Math.round((t - dep.departureTimestamp*1000)/60000),
+          arr: parseT(c.to && (c.to.prognosis && c.to.prognosis.arrival || c.to.arrival)), plat: dep.platform||'',
+          changes: (c.transfers||0)};
+      }).filter(x => !isNaN(x.t));
+    } else {
+      const r = await fetch(`${API}stationboard?id=${encodeURIComponent(cfg.id)}&limit=30`);
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      const d = await r.json();
+      deps = (d.stationboard||[]).map(j => { const t = timeOf(j.stop);
+        return {line: lineOf(j), to: j.to||'', t, delay: Math.round((t - j.stop.departureTimestamp*1000)/60000), plat: j.stop.platform||''}; });
+    }
+    err = '';
+  } catch(e) { err = e.message || 'network'; }
+  loaded = true; last = Date.now(); tick();
+}
+
+function list(){
+  const want = cfg.dest ? [] : cfg.lines.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const dir = cfg.dest ? '' : cfg.dir.trim().toLowerCase();
+  return deps.filter(d => (!want.length || want.includes(d.line.toLowerCase())) && (!dir || d.to.toLowerCase().includes(dir)))
+             .sort((a,b) => a.t - b.t);
+}
+
+// ---------- render ----------
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm = t => new Date(t).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
+// three speeds: walking (with shoe buffer), running (jog, ×1.7), full sprint (×3)
+const walkMs = () => (cfg.walk + cfg.buf) * 60000;
+const runMs = () => cfg.walk / JOG * 60000;
+const boltMs = () => cfg.walk / BOLT * 60000;
+const mins = ms => Math.max(0, Math.floor(ms / 60000));
+const URGENT = ['go', 'run', 'bolt', 'light'];
+let lastState = '', rot = 45, lastTurn = Date.now();
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+function setClock(ms){
+  if (ms == null) { $('mm').textContent = '–'; $('ss').textContent = '––'; return; }
+  const s = Math.max(0, Math.floor(ms/1000)), m = Math.floor(s/60);
+  const a = m >= 100 ? Math.floor(m/60) + 'h' : String(m), b = String(m >= 100 ? m % 60 : s % 60).padStart(2, '0');
+  $('mm').textContent = a; $('ss').textContent = b;
+  // fewer digits → bigger clock: width in em = digits × .66 + colon .37
+  $('clock').style.setProperty('--w', ((a.length + 2) * .66 + .42).toFixed(2));
+}
+// the colon's two squares turn 45° every 10 s; every second when it's urgent
+function turn(state){
+  if (still.matches) return;
+  const every = URGENT.includes(state) ? 1000 : 10000;
+  if (Date.now() - lastTurn >= every) { rot += 45; lastTurn = Date.now(); $('clock').style.setProperty('--rot', rot + 'deg'); }
+}
+function setMood(head, aside){ $('mood').innerHTML = `${esc(head)}<span class="aside">${esc(aside)}</span>`; }
+
+// which speed does this departure need, if you leave right now?
+function speedFor(d, now){
+  if (d.t - walkMs() >= now) return 'walk';
+  if (d.t - runMs() >= now) return 'run';
+  if (d.t - boltMs() >= now) return 'bolt';
+  if (d.t > now) return 'light';         // only a delay saves you
+  return 'gone';
+}
+// the moment you must start moving, for each speed
+const startAt = (d, st) => d.t - (st === 'run' ? runMs() : st === 'bolt' ? boltMs() : st === 'light' ? 0 : walkMs());
+
+function tick(){
+  if (!cfg.id) { document.body.dataset.s = 'setup'; $('info').hidden = true; return; }
+  $('where').innerHTML = `${esc(cfg.name)} <span>· ${cfg.walk}′ walk${cfg.dest ? ' · to ' + esc(cfg.destName) : ''}</span>`;
+  const now = Date.now(), L = list(), info = $('info');
+
+  if (!L.length) {
+    document.body.dataset.s = 'gone'; turn('gone');
+    if (!loaded) setMood('Loading.', 'Asking the timetable.');
+    else if (err) setMood('No signal.', `The timetable didn’t answer (${err}). Retrying.`);
+    else setMood('Nothing.', cfg.dest ? 'No connections there right now.' : 'No departures match your filter.');
+    setClock(null); info.hidden = true; return;
+  }
+
+  const walkable = L.filter(d => speedFor(d, now) === 'walk');
+  const main = walkable[0];
+  // the earliest departure you could still catch at a speed above walking
+  const urgent = L.find(d => ['run', 'bolt', 'light'].includes(speedFor(d, now)));
+  const uSpeed = urgent ? speedFor(urgent, now) : null;
+
+  let state, focus = main;
+  if (main) { const m = (startAt(main, 'walk') - now) / 60000;
+    state = m > 10 ? 'plenty' : m > 5 ? 'fine' : m > 2 ? 'shoes' : 'go'; }
+  // headline the urgent one if there's nothing walkable, or the walkable one is a long wait
+  const gap = urgent && main ? main.t - urgent.t : Infinity;
+  if (urgent && state !== 'go' && (uSpeed === 'light' ? gap > 12*60000 : gap > 6*60000)) { state = uSpeed; focus = urgent; }
+  if (!state) { state = 'gone'; focus = null; }
+
+  document.body.dataset.s = state;
+  if (state !== lastState) { lastState = state;
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#EFEDE8'; }
+  turn(state);
+
+  const sp = state === 'run' || state === 'bolt' || state === 'light' ? state : 'walk';
+  const left = focus ? startAt(focus, sp) - now : 0;
+  const nextAny = L.find(d => d.t > now);
+  let [head, aside] = COPY[state][Math.floor((focus ? focus.t : now) / 60000) % COPY[state].length];
+  if (state === 'go' && left < 60000) [head, aside] = ['Still fine.', 'It is not. Go.'];   // the minute has come
+  if (state === 'gone' && nextAny) aside = `Next one leaves at ${hm(nextAny.t)}.`;
+  setMood(head, aside);
+
+  setClock(focus ? left : 0);
+
+  let h = '';
+  if (focus) {
+    h += `<div class="conn"><span class="ln">${esc(focus.line)}</span><span class="to">→ ${esc(focus.to)}</span>
+      <span class="tm">${hm(focus.t)}${focus.delay > 0 ? ` +${focus.delay}` : ''}</span></div>`;
+    const lead = state === 'light'
+      ? `Needs a ${Math.max(1, Math.ceil((boltMs() - (focus.t - now)) / 60000))}′ delay`
+      : `${state === 'run' ? 'Run at' : state === 'bolt' ? 'Sprint at' : 'Leave at'} ${hm(startAt(focus, sp))}`;
+    const bits = [`<b>${lead}</b>`];
+    if (focus.plat) bits.push('Pl. ' + esc(focus.plat));
+    if (focus.arr) bits.push('arrive ' + hm(focus.arr));
+    if (focus.changes) bits.push(focus.changes + (focus.changes > 1 ? ' changes' : ' change'));
+    const rest = walkable.filter(d => d !== focus).slice(0, 2);
+    if (rest.length && sp === 'walk') bits.push('then ' + rest.map(d => `${esc(d.line)} in ${mins(startAt(d, 'walk') - now)}′`).join(', '));
+    if (err) bits.push('offline');
+    h += `<div class="meta">${bits.join(' · ')}</div>`;
+  }
+  // the other option, in one line
+  if (sp === 'walk' && urgent && uSpeed !== 'light' && main)
+    h += `<div class="alt">Or ${uSpeed === 'bolt' ? 'full sprint' : 'run'} for the ${esc(urgent.line)} at ${hm(urgent.t)}.</div>`;
+  else if (sp !== 'walk' && main)
+    h += `<div class="alt">Or walk: ${esc(main.line)} at ${hm(main.t)}, leave in ${mins(startAt(main, 'walk') - now)}′.</div>`;
+  info.hidden = !h; info.innerHTML = h;
+}
+
+// ---------- settings UI ----------
+const dlg = $('set');
+let pick = null, dpick = null, mode = 'near', tq, tdq;
+
+function setMode(m){
+  mode = m;
+  $('mNear').setAttribute('aria-pressed', m === 'near'); $('mPick').setAttribute('aria-pressed', m === 'pick');
+  $('locate').hidden = m !== 'near'; $('qWrap').hidden = m !== 'pick';
+  $('hits').innerHTML = ''; $('fromMsg').textContent = '';
+  if (m === 'pick') $('q').value = pick ? pick.name : '';
+}
+
+function openSet(){
+  pick = cfg.id ? {id:cfg.id, name:cfg.name} : null;
+  dpick = cfg.dest ? {id:cfg.dest, name:cfg.destName} : null;
+  setMode(cfg.mode || 'near');
+  if (pick && mode === 'near') $('hits').innerHTML = hitBtn(pick, true, cfg.walk + ' min');
+  $('walk').value = cfg.walk; $('buf').value = cfg.buf;
+  $('dq').value = dpick ? dpick.name : ''; $('dhits').innerHTML = '';
+  $('lines').value = cfg.lines; $('dir').value = cfg.dir; $('msg').textContent = '';
+  try { dlg.showModal(); } catch(e){ dlg.setAttribute('open',''); }
+}
+const closeSet = () => dlg.close ? dlg.close() : dlg.removeAttribute('open');
+
+const hitBtn = (s, on, extra) => `<button type="button" data-id="${esc(s.id)}" data-name="${esc(s.name)}" data-walk="${esc(s.walk||'')}" aria-pressed="${on}">${esc(s.name)}${extra ? `<span>${esc(extra)}</span>` : ''}</button>`;
+
+async function findStations(q, type){
+  const r = await fetch(`${API}locations?type=${type}&query=${encodeURIComponent(q)}`);
+  const d = await r.json(); return (d.stations||[]).filter(s => s.id).slice(0, 6);
+}
+
+$('mNear').onclick = () => setMode('near');
+$('mPick').onclick = () => setMode('pick');
+$('locate').onclick = () => {
+  if (!navigator.geolocation) { $('fromMsg').textContent = 'Location isn’t available here. Pick a stop instead.'; return; }
+  $('fromMsg').textContent = ''; $('locate').textContent = 'Locating…';
+  navigator.geolocation.getCurrentPosition(async p => {
+    $('locate').textContent = 'Use my location';
+    try {
+      const r = await fetch(`${API}locations?x=${p.coords.latitude}&y=${p.coords.longitude}&type=station`);
+      const d = await r.json();
+      const st = (d.stations||[]).filter(s => s.id && s.distance != null).slice(0, 5)
+        .map(s => ({id:s.id, name:s.name, walk: Math.max(1, Math.ceil(s.distance * DETOUR / WALK_M_PER_MIN))}));
+      if (!st.length) { $('fromMsg').textContent = 'No stops nearby. Pick one instead.'; return; }
+      pick = st[0]; $('walk').value = st[0].walk;
+      $('hits').innerHTML = st.map((s,i) => hitBtn(s, i === 0, s.walk + ' min')).join('');
+    } catch(e) { $('fromMsg').textContent = 'Couldn’t reach the timetable.'; }
+  }, () => { $('locate').textContent = 'Use my location'; $('fromMsg').textContent = 'Location blocked. Allow it, or pick a stop.'; },
+  {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
+};
+$('q').oninput = e => { pick = null; clearTimeout(tq); const v = e.target.value.trim();
+  tq = setTimeout(async () => { if (v.length < 2) { $('hits').innerHTML=''; return; }
+    try { const st = await findStations(v, 'station'); $('hits').innerHTML = st.map(s => hitBtn(s, false)).join('');
+      $('fromMsg').textContent = st.length ? '' : 'Nothing found. Try “Town, Stop”.'; }
+    catch(e){ $('fromMsg').textContent = 'Search failed. Check your connection.'; } }, 300); };
+$('hits').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  pick = {id:b.dataset.id, name:b.dataset.name}; if (b.dataset.walk) $('walk').value = b.dataset.walk;
+  if (mode === 'pick') $('q').value = pick.name;
+  for (const x of $('hits').children) x.setAttribute('aria-pressed', x === b); };
+$('dq').oninput = e => { dpick = null; clearTimeout(tdq); const v = e.target.value.trim();
+  tdq = setTimeout(async () => { if (v.length < 2) { $('dhits').innerHTML=''; return; }
+    try { const st = await findStations(v, 'all'); $('dhits').innerHTML = st.map(s => hitBtn(s, false)).join(''); } catch(e){} }, 300); };
+$('dhits').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  dpick = {id:b.dataset.id, name:b.dataset.name}; $('dq').value = dpick.name;
+  for (const x of $('dhits').children) x.setAttribute('aria-pressed', x === b); };
+
+$('f').onsubmit = e => {
+  e.preventDefault();
+  if (!pick) { $('msg').textContent = 'Choose a stop first.'; return; }
+  if ($('dq').value.trim() && !dpick) { $('msg').textContent = 'Pick the destination from the list, or clear it.'; return; }
+  const n = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
+  cfg = {mode, id:pick.id, name:pick.name, walk:n($('walk').value,0,60,5), buf:n($('buf').value,0,15,1),
+    dest: dpick ? dpick.id : null, destName: dpick ? dpick.name : null, lines:$('lines').value, dir:$('dir').value};
+  save(); closeSet(); deps = []; loaded = false; tick(); load();
+};
+$('close').onclick = closeSet;
+$('openSet').onclick = openSet;
+
+setInterval(tick, 1000);
+setInterval(load, POLL);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 15000) load(); });
+if (cfg.id) load(); else openSet();
+}
+</script>
+</body>
+</html>

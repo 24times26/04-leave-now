@@ -13,6 +13,7 @@ A countdown to when you must leave the house to catch your tram or train, for pe
 - Three speeds decide the state, from leaving now: walk (plus a shoe buffer), run (walk ÷ 1.7), full sprint (walk ÷ 3).
 - **Hundredths**: once it's urgent (Leave. Now., Run., Full sprint., Pray.), the countdown adds hundredths of a second.
 - **Way home**: with location on, the app notices when you're away from home and the first tab switches to *Way home*: the fastest connection from the nearest stops back to your home stop, with the walk to that stop, and when you'll be home. Home is either "around my stop" or an exact spot ("Right here" in Setup). At home, everything works as before.
+- **Automatic walk times**: with location on, the walk to each stop is a real walking route from where you are (OpenStreetMap, via the FOSSGIS foot router), recalculated as you move. Without a route it falls back to straight line × 1.3, and without location to the minutes set in Setup.
 - **Nearby** tab: the stops around you (or your home stop if location is off), and for every line and direction only the next one you can still catch, each with its own countdown and colour: leave in, go now, run, sprint.
 
 | State | When | Colour |
@@ -26,7 +27,7 @@ A countdown to when you must leave the house to catch your tram or train, for pe
 | Pray. | not even a sprint, but it hasn't left: needs a delay | night / brass |
 | Gone. | missed it | ink |
 
-Live data comes from the free [transport.opendata.ch](https://transport.opendata.ch) API (stationboard, connections, locations), refreshed every 45 s and including delays. Settings are saved in the browser.
+Live data comes from the free [transport.opendata.ch](https://transport.opendata.ch) API (stationboard, connections, locations), refreshed every 45 s and including delays. Switzerland only. Walking routes come from [routing.openstreetmap.de](https://routing.openstreetmap.de/about.html) (OpenStreetMap data, max. one request per second). Settings are saved in the browser.
 
 ## Zuricc
 

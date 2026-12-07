@@ -12,10 +12,10 @@ A countdown to when you must leave the house to catch your tram or train, for pe
 - Optional **destination**: only shows connections that actually get you there. That solves stops with many lines and directions. Without a destination, you can filter by line or direction.
 - Three speeds decide the state, from leaving now: walk (plus a shoe buffer), run (walk ÷ 1.7), full sprint (walk ÷ 3).
 - **Hundredths**: once it's urgent (Leave. Now., Run., Full sprint., Pray.), the countdown adds hundredths of a second.
-- **Three tabs**:
-  - **Leave**: the classic countdown from your home stop, always.
+- **Three tabs**, as one segmented menu that stays readable on every colour:
+  - **Leave**: the classic countdown from your home stop, always. **Schedules** (chips under the stop): name, days, from–until, optional destination, line filter and shoe buffer, e.g. "Work, Mo–Fr 07:00–09:00 → Hardbrücke". *Auto* follows the schedule you're in (dashed chip), *Default* is your normal setup; tap a schedule to pin it, tap it again to edit or delete.
   - **Way home**: set home once (in Setup: around your stop, or "Right here"). Whenever you're not home, this tab is active: it opens by itself when you leave and shows the fastest connection from the nearest stops back home, with the walk and when you'll be home. At home it just says so.
-  - **Timetables**: the stops around you, or any stop you search. For every line and direction only the next one you can still catch, each with its own countdown: leave in, go now, run, sprint. A searched stop too far to walk shows plain departure countdowns.
+  - **Timetables**: switch the place with chips: *Around me*, *Home*, and the last five stops you searched. Search any stop. For every line and direction only the next one you can still catch, each with its own countdown: leave in, go now, run, sprint. A searched stop too far to walk shows plain departure countdowns.
 
 | State | When | Colour |
 | --- | --- | --- |

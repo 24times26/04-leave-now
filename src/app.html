@@ -39,17 +39,24 @@ body[data-s=run]{--bg:var(--red);--fg:var(--paper)}
 body[data-s=bolt]{--bg:var(--ink);--fg:var(--vermilion)}
 body[data-s=light]{--bg:var(--night);--fg:var(--brass)}
 body[data-s=gone],body[data-s=setup]{--bg:var(--ink);--fg:var(--paper)}
-body[data-s=board]{--bg:var(--paper);--fg:var(--ink)}
+body[data-s=board],body[data-s=home]{--bg:var(--paper);--fg:var(--ink)}
 
 .frame{height:100dvh;display:grid;
   padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
   grid-template-areas:"top" "mood" "clock" "info";row-gap:clamp(14px,3vmin,28px)}
 .top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;row-gap:6px}
-.tabs{display:flex;gap:20px}
+.tabs{display:flex;gap:18px;min-width:0}
 .tabs[hidden]{display:none}
 .tabs button{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-bottom:var(--heavy) solid transparent;padding:0;min-height:40px;margin-block:-8px;opacity:.55;cursor:pointer}
 .tabs button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
+.tabs button[data-live=true]::after{content:'';display:inline-block;width:.32em;height:.32em;background:currentColor;transform:rotate(45deg);margin-left:.35em;vertical-align:.2em}
+.frame[data-idle] .clock{visibility:hidden}
+.bsearch{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;gap:14px;align-items:center;padding:2px 0 6px}
+.bsearch input{border-bottom-width:var(--heavy)}
+#bhits button{color:var(--ink)}
+#bnear{white-space:nowrap}
+.meta.wrap{white-space:normal;overflow:visible}
 .where{grid-column:1/-1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .where span{font-weight:400}
 .btn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-height:44px;min-width:44px;margin-block:-12px;text-align:right;cursor:pointer}
@@ -149,7 +156,8 @@ details[open]{display:grid;gap:12px}
   <header class="top">
     <nav class="tabs" id="tabs" role="tablist" hidden>
       <button type="button" role="tab" id="tMain" aria-selected="true">Leave</button>
-      <button type="button" role="tab" id="tBoard" aria-selected="false">Nearby</button>
+      <button type="button" role="tab" id="tHome" aria-selected="false">Way home</button>
+      <button type="button" role="tab" id="tBoard" aria-selected="false">Timetables</button>
     </nav>
     <button class="btn" id="openSet" type="button" aria-label="Settings">Set</button>
     <div class="where" id="where">Leave Now</div>
@@ -157,7 +165,11 @@ details[open]{display:grid;gap:12px}
   <p class="mood" id="mood">Where do you live?<span class="aside">Pick a stop, or let me find the nearest one.</span></p>
   <div class="clock"><div id="clock" aria-label="Time until you leave"><span id="mm">0</span><span class="colon" aria-hidden="true"><i></i><i></i></span><span id="ss">00</span><span class="csw" id="csw" hidden><span class="dot" aria-hidden="true"></span><span id="cs">00</span></span></div></div>
   <div class="info" id="info"></div>
-  <section class="board" id="board" aria-label="Departures nearby"></section>
+  <section class="board" id="board" aria-label="Timetables">
+    <div class="bsearch"><input id="bq" type="search" placeholder="Search a stop" autocomplete="off" aria-label="Search a stop"><button type="button" class="btn" id="bnear" hidden>Near me</button></div>
+    <div class="hits" id="bhits"></div>
+    <div id="blist"></div>
+  </section>
 </div>
 
 <dialog id="set">
@@ -260,7 +272,7 @@ function walkMin(id, fallback){
   if (id === String(cfg.id) && !(cfg.autoWalk && pos && !away)) return cfg.walk;
   let m = walks.has(id) ? walks.get(id) : null;
   if (m == null && id === String(cfg.id) && cfg.stop) m = distM(pos, cfg.stop) * DETOUR;
-  if (m == null) return fallback;
+  if (m == null) return fallback;   // may be null: too far to walk
   const w = m / WALK_M_PER_MIN;
   return id === String(cfg.id) && w > 60 ? cfg.walk : w;
 }
@@ -269,7 +281,8 @@ const metres = id => walks.has(String(id)) ? walks.get(String(id)) : null;
 // "4′ walk · 310 m" (the metres only when they come from a real route)
 function walkLabel(id, fallback){
   const m = metres(id), w = walkMin(id, fallback);
-  return `${Math.max(1, Math.ceil(w))}′ walk${m != null && (String(id) !== String(cfg.id) || cfg.autoWalk) ? ' · ' + Math.round(m) + ' m' : ''}`;
+  const live = String(id) !== String(cfg.id) || (cfg.autoWalk && pos && !away);   // home stop: metres only when they set the walk
+  return `${Math.max(1, Math.ceil(w))}′ walk${m != null && live ? ' · ' + Math.round(m) + ' m' : ''}`;
 }
 let routeTimer = null;
 async function routeWalks(force){
@@ -280,6 +293,8 @@ async function routeWalks(force){
   const t = near.filter(s => s.lat != null).slice(0, 4);
   if (cfg.stop && !t.some(s => s.id === String(cfg.id)) && distM(pos, cfg.stop) < 3000)
     t.push({id:String(cfg.id), lat:cfg.stop.lat, lon:cfg.stop.lon});
+  if (bpick && bpick.lat && !t.some(s => s.id === String(bpick.id)) && distM(pos, {lat:+bpick.lat, lon:+bpick.lon}) < FAR)
+    t.push({id:String(bpick.id), lat:+bpick.lat, lon:+bpick.lon});
   if (!t.length) return;
   routing = true; lastRoute = Date.now();
   const at = {...pos};
@@ -306,8 +321,12 @@ function isAway(){
   return distM(pos, cfg.home) - slack > edge && origins().length > 0;
 }
 function checkAway(){
-  const a = isAway(), k = a ? origins().map(s => s.id).join() : '';
-  if (a !== away || (a && k !== originKey)) { away = a; deps = []; loaded = false; lastState = ''; load(); }
+  const was = away, a = isAway(), k = a ? origins().map(s => s.id).join() : '';
+  away = a;
+  if (a && (!was || k !== originKey)) { hdeps = []; hloaded = false; loadHome(); }
+  // the way home is active whenever you're not home: open it when you leave, go back to Leave when you're home
+  if (a !== was) { lastState = '';
+    if (a && tab === 'main') tab = 'home'; else if (!a && tab === 'home') tab = 'main'; }
   paintTabs(); tick();
 }
 function startWatch(){
@@ -337,7 +356,7 @@ async function findNear(){
   } catch(e) {}
   finding = false;
   checkAway(); routeWalks(true);
-  if (tab === 'board') loadBoard();
+  if (tab === 'board' && !bpick) loadBoard();
 }
 // older settings have no home position yet: take the stop's own coordinates
 async function ensureHome(){
@@ -350,7 +369,8 @@ async function ensureHome(){
 }
 
 // ---------- data ----------
-let deps = [], last = 0, err = '', loaded = false, seq = 0;
+let deps = [], last = 0, err = '', loaded = false, seq = 0;          // Leave: departures from the home stop
+let hdeps = [], herr = '', hloaded = false, hseq = 0;                   // Way home: connections back to it
 const parseT = s => s ? Date.parse(s.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) : NaN;
 const TRAIN = ['S','IR','IC','RE','R','EC','ICE','TGV','SN','PE'];
 const lineOf = j => { const n=(j.number||'').trim(), c=(j.category||'').trim();
@@ -388,13 +408,7 @@ async function load(){
   const my = ++seq;
   try {
     let out;
-    if (away) {
-      // the way home: connections from the nearest stops to your home stop
-      const o = origins(); originKey = o.map(s => s.id).join();
-      const res = await Promise.allSettled(o.map(s => connections(s.id, cfg.id, s.walk, 4, s.name, cfg.name)));
-      out = res.filter(x => x.status === 'fulfilled').flatMap(x => x.value);
-      if (!out.length && res.some(x => x.status === 'rejected')) throw res.find(x => x.status === 'rejected').reason;
-    } else if (cfg.dest) {
+    if (cfg.dest) {
       // Destination mode: only departures that actually get you there
       out = await connections(cfg.id, cfg.dest, cfg.walk, 6, cfg.name, cfg.destName);
     } else {
@@ -404,13 +418,27 @@ async function load(){
     deps = out; err = '';
   } catch(e) { if (my !== seq) return; err = e.message || 'network'; }
   loaded = true; last = Date.now(); tick();
+  if (away) loadHome();
   if (tab === 'board') loadBoard();
+}
+// the way home: connections from the nearest stops to your home stop
+async function loadHome(){
+  if (!cfg.id || !away) return;
+  const my = ++hseq, o = origins(); originKey = o.map(s => s.id).join();
+  try {
+    const res = await Promise.allSettled(o.map(s => connections(s.id, cfg.id, s.walk, 4, s.name, cfg.name)));
+    const out = res.filter(x => x.status === 'fulfilled').flatMap(x => x.value);
+    if (!out.length && res.some(x => x.status === 'rejected')) throw res.find(x => x.status === 'rejected').reason;
+    if (my !== hseq) return;
+    hdeps = out; herr = '';
+  } catch(e) { if (my !== hseq) return; herr = e.message || 'network'; }
+  hloaded = true; tick();
 }
 
 // sort by departure; on the way home by arrival, so the fastest way home wins
-const key = d => away && d.arr ? d.arr : d.t;
+const key = d => tab === 'home' && d.arr ? d.arr : d.t;
 function list(){
-  if (away) return deps.slice().sort((a,b) => key(a) - key(b) || a.t - b.t);
+  if (tab === 'home') return hdeps.slice().sort((a,b) => key(a) - key(b) || a.t - b.t);
   const want = cfg.dest ? [] : cfg.lines.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
   const dir = cfg.dest ? '' : cfg.dir.trim().toLowerCase();
   return deps.filter(d => (!want.length || want.includes(d.line.toLowerCase())) && (!dir || d.to.toLowerCase().includes(dir)))
@@ -418,12 +446,17 @@ function list(){
 }
 
 // ---------- Nearby tab data ----------
-let board = [], boardAt = 0, bseq = 0;
+let board = [], boardAt = 0, bseq = 0, bpick = null;   // bpick: a searched stop instead of the ones around you
+const FAR = 2500;                                      // further than this, walking times make no sense: plain departures
 async function loadBoard(){
   if (!cfg.id) return;
-  const st = pos && near.length ? near.slice(0, 3) : [{id:String(cfg.id), name:cfg.name, walk:cfg.walk, dist:null}];
+  let st;
+  if (bpick) {
+    const at = bpick.lat ? {lat:+bpick.lat, lon:+bpick.lon} : null, dist = pos && at ? distM(pos, at) : null;
+    st = [{id:String(bpick.id), name:bpick.name, dist, walk: dist != null && dist < FAR ? walkFor(dist) : null}];
+  } else st = pos && near.length ? near.slice(0, 3) : [{id:String(cfg.id), name:cfg.name, walk:cfg.walk, dist:null}];
   const my = ++bseq;
-  const res = await Promise.allSettled(st.map(s => stationboard(s.id, s.walk, 40)));
+  const res = await Promise.allSettled(st.map(s => stationboard(s.id, s.walk, bpick ? 60 : 40)));
   if (my !== bseq) return;
   board = st.map((s, i) => ({...s, deps: res[i].status === 'fulfilled' ? res[i].value : null}));
   boardAt = Date.now(); tick();
@@ -433,7 +466,7 @@ async function loadBoard(){
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hm = t => new Date(t).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
 // three speeds: walking (with shoe buffer, only when leaving home), running (jog, ×1.7), full sprint (×3)
-const bufMin = () => away ? 0 : cfg.buf;
+const bufMin = () => tab === 'home' ? 0 : tab === 'board' && away ? 0 : cfg.buf;
 const walkMs = d => (wk(d) + bufMin()) * 60000;
 const runMs = d => wk(d) / JOG * 60000;
 const boltMs = d => wk(d) / BOLT * 60000;
@@ -486,8 +519,9 @@ const startAt = (d, st) => d.t - (st === 'run' ? runMs(d) : st === 'bolt' ? bolt
 
 function paintTabs(){
   $('tabs').hidden = !cfg.id;
-  $('tMain').textContent = away ? 'Way home' : 'Leave';
-  $('tMain').setAttribute('aria-selected', tab === 'main'); $('tBoard').setAttribute('aria-selected', tab === 'board');
+  $('tMain').setAttribute('aria-selected', tab === 'main'); $('tHome').setAttribute('aria-selected', tab === 'home');
+  $('tBoard').setAttribute('aria-selected', tab === 'board');
+  $('tHome').dataset.live = away;                 // a small diamond: the way home is active
   $('frame').dataset.tab = tab;
 }
 function setTab(t){
@@ -497,19 +531,43 @@ function setTab(t){
 }
 
 function tick(){
+  delete $('frame').dataset.idle;
   if (!cfg.id) { setState('setup'); $('info').hidden = true; clockAt = null; return; }
   if (tab === 'board') return renderBoard(Date.now());
+  if (tab === 'home' && !away) return renderAtHome();
+  renderCountdown(tab === 'home');
+}
+
+// the Way home tab while you're home (or we can't tell where you are)
+function renderAtHome(){
+  setState('home'); clockAt = null; $('frame').dataset.idle = '';
+  $('where').innerHTML = `Way home <span>· to ${esc(cfg.name)}</span>`;
+  const exact = cfg.home && cfg.home.src === 'here';
+  if (!cfg.track) setMood('Way home needs your location.', 'Turn on “Use my location” in Set.');
+  else if (posErr === 'blocked') setMood('Location blocked.', 'Allow it for this page, then I’ll find the way home.');
+  else if (!pos || !near.length) setMood('Finding you.', 'One moment.');
+  else setMood('You’re home.', 'Nothing to catch. Put the kettle on.');
+  const info = $('info'); info.hidden = false;
+  info.innerHTML = `<div class="meta wrap"><b>Home:</b> ${exact ? 'this exact spot' : 'around ' + esc(cfg.name)}`
+    + `. When you’re out, this tab takes over and shows the fastest way back.</div>`
+    + (pos && !exact && !away ? `<div class="alt"><button type="button" class="btn" id="setHomeHere">Set home to exactly here</button></div>` : '');
+  const b = $('setHomeHere');
+  if (b) b.onclick = () => { cfg.home = {lat:pos.lat, lon:pos.lon, acc:pos.acc, src:'here'}; save(); checkAway(); };
+}
+
+// Leave (homeward = false) and Way home (true): the big countdown
+function renderCountdown(homeward){
   const o = origins()[0];
-  $('where').innerHTML = away
+  $('where').innerHTML = homeward
     ? `${esc(o ? o.name : '')} <span>· home to ${esc(cfg.name)}</span>`
     : `${esc(cfg.name)} <span>· ${walkLabel(cfg.id, cfg.walk)}${cfg.dest ? ' · to ' + esc(cfg.destName) : ''}</span>`;
   const now = Date.now(), L = list(), info = $('info');
 
   if (!L.length) {
     setState('gone'); turn('gone'); clockAt = null;
-    if (!loaded) setMood('Loading.', away ? 'Looking for the way home.' : 'Asking the timetable.');
-    else if (err) setMood('No signal.', `The timetable didn’t answer (${err}). Retrying.`);
-    else setMood('Nothing.', away ? 'No connections home right now. Taxi?' : cfg.dest ? 'No connections there right now.' : 'No departures match your filter.');
+    if (!(homeward ? hloaded : loaded)) setMood('Loading.', homeward ? 'Looking for the way home.' : 'Asking the timetable.');
+    else if (homeward ? herr : err) setMood('No signal.', `The timetable didn’t answer (${homeward ? herr : err}). Retrying.`);
+    else setMood('Nothing.', homeward ? 'No connections home right now. Taxi?' : cfg.dest ? 'No connections there right now.' : 'No departures match your filter.');
     setClock(null); info.hidden = true; return;
   }
 
@@ -533,7 +591,7 @@ function tick(){
   const sp = state === 'run' || state === 'bolt' || state === 'light' ? state : 'walk';
   const left = focus ? startAt(focus, sp) - now : 0;
   const nextAny = L.find(d => d.t > now);
-  const copy = (away && HOMEWARD[state]) || COPY[state];
+  const copy = (homeward && HOMEWARD[state]) || COPY[state];
   let [head, aside] = copy[Math.floor((focus ? focus.t : now) / 60000) % copy.length];
   if (state === 'go' && left < 60000) [head, aside] = ['Still fine.', 'It is not. Go.'];   // the minute has come
   if (state === 'gone' && nextAny) aside = `Next one leaves at ${hm(nextAny.t)}.`;
@@ -551,13 +609,13 @@ function tick(){
       ? `Needs a ${Math.max(1, Math.ceil((boltMs(focus) - (focus.t - now)) / 60000))}′ delay`
       : `${state === 'run' ? 'Run at' : state === 'bolt' ? 'Sprint at' : 'Leave at'} ${hm(startAt(focus, sp))}`;
     const bits = [`<b>${lead}</b>`];
-    if (away && focus.from) bits.push(`from ${esc(focus.from)}, ${walkLabel(focus.sid, focus.walk)}`);
+    if (homeward && focus.from) bits.push(`from ${esc(focus.from)}, ${walkLabel(focus.sid, focus.walk)}`);
     if (focus.plat) bits.push('Pl. ' + esc(focus.plat));
-    if (focus.arr) bits.push(away ? 'home ' + hm(focus.arr + cfg.walk * 60000) : 'arrive ' + hm(focus.arr));
+    if (focus.arr) bits.push(homeward ? 'home ' + hm(focus.arr + cfg.walk * 60000) : 'arrive ' + hm(focus.arr));
     if (focus.changes) bits.push(focus.changes + (focus.changes > 1 ? ' changes' : ' change'));
     const rest = walkable.filter(d => d !== focus).slice(0, 2);
     if (rest.length && sp === 'walk') bits.push('then ' + rest.map(d => `${esc(d.line)} in ${mins(startAt(d, 'walk') - now)}′`).join(', '));
-    if (err) bits.push('offline');
+    if (homeward ? herr : err) bits.push('offline');
     h += `<div class="meta">${bits.join(' · ')}</div>`;
   }
   // the other option, in one line
@@ -568,17 +626,22 @@ function tick(){
   info.hidden = !h; info.innerHTML = h;
 }
 
-// Nearby: for every line and direction only the next one you can still catch, with its own countdown
+// Timetables: for every line and direction only the next one you can still catch, with its own countdown
 function renderBoard(now){
   setState('board'); clockAt = null;
   const here = pos && near.length;
-  $('where').innerHTML = here ? `Around you <span>· ${board.length || near.slice(0, 3).length} stops</span>` : `Your stop <span>· ${walkLabel(cfg.id, cfg.walk)}</span>`;
+  $('bnear').hidden = !bpick;
+  $('where').innerHTML = bpick ? `${esc(bpick.name)} <span>· searched</span>`
+    : here ? `Around you <span>· ${board.length || near.slice(0, 3).length} stops</span>` : `Your stop <span>· ${walkLabel(cfg.id, cfg.walk)}</span>`;
   let h = '';
-  if (!here) h += `<p class="bnote">${!cfg.track ? 'Location is off in Setup, so this is your home stop.'
+  if (!here && !bpick) h += `<p class="bnote">${!cfg.track ? 'Location is off in Setup, so this is your home stop.'
     : posErr === 'blocked' ? 'Location blocked, so this is your home stop.' : 'Finding you. Meanwhile, your home stop.'}</p>`;
-  if (!board.length) { $('board').innerHTML = h + `<p class="bnote">Asking the timetable.</p>`; return; }
+  if (!board.length) { $('blist').innerHTML = h + `<p class="bnote">Asking the timetable.</p>`; return; }
   for (const s of board) {
-    h += `<h3 class="bst"><b>${esc(s.name)}</b><span>${metres(s.id) != null || s.dist == null ? walkLabel(s.id, s.walk) : walkLabel(s.id, s.walk) + ' · ~' + Math.round(s.dist * DETOUR) + ' m'}</span></h3>`;
+    const far = s.walk == null && metres(s.id) == null;   // a searched stop too far to walk: plain departures
+    const km = s.dist != null ? (s.dist >= 1000 ? (s.dist / 1000).toFixed(1) + ' km' : Math.round(s.dist) + ' m') : '';
+    h += `<h3 class="bst"><b>${esc(s.name)}</b><span>${far ? (km ? km + ' away' : 'departures')
+      : metres(s.id) != null || s.dist == null ? walkLabel(s.id, s.walk) : walkLabel(s.id, s.walk) + ' · ~' + Math.round(s.dist * DETOUR) + ' m'}</span></h3>`;
     if (!s.deps) { h += `<p class="bnote">The timetable didn’t answer. Retrying.</p>`; continue; }
     const groups = new Map();
     for (const d of s.deps.slice().sort((a, b) => a.t - b.t)) {
@@ -588,13 +651,13 @@ function renderBoard(now){
     }
     const rows = [];
     for (const g of groups.values()) {
-      const i = g.findIndex(d => ['walk', 'run', 'bolt'].includes(speedFor(d, now)));
-      if (i >= 0) rows.push({d: g[i], next: g.slice(i + 1).find(x => speedFor(x, now) === 'walk')});
+      const i = far ? g.findIndex(d => d.t > now) : g.findIndex(d => ['walk', 'run', 'bolt'].includes(speedFor(d, now)));
+      if (i >= 0) rows.push({d: g[i], next: far ? g[i + 1] : g.slice(i + 1).find(x => speedFor(x, now) === 'walk')});
     }
     rows.sort((a, b) => a.d.t - b.d.t);
     if (!rows.length) h += `<p class="bnote">Nothing you can still catch here.</p>`;
-    for (const {d, next} of rows.slice(0, 10)) {
-      const sp = speedFor(d, now), start = startAt(d, sp), left = start - now;
+    for (const {d, next} of rows.slice(0, bpick ? 16 : 10)) {
+      const sp = far ? 'dep' : speedFor(d, now), start = far ? d.t : startAt(d, sp), left = start - now;
       const lvl = sp === 'run' ? 'run' : sp === 'bolt' ? 'bolt' : left < 120000 ? 'go' : left < 300000 ? 'shoes' : '';
       const cs = lvl === 'go' || lvl === 'run' || lvl === 'bolt';
       const meta = [hm(d.t) + (d.delay > 0 ? ' +' + d.delay : '')];
@@ -603,18 +666,18 @@ function renderBoard(now){
       h += `<div class="row" data-l="${lvl}"><span class="bl"><b>${esc(d.line)}</b><i>${KIND(d.cat)}</i></span>`
         + `<span class="bto"><b>→ ${esc(d.to)}</b><span>${meta.join(' · ')}</span></span>`
         + `<span class="bcd"><b data-start="${start}"${cs ? ' data-cs' : ''}>${fmt(left, cs)}</b>`
-        + `<i>${sp === 'run' ? 'run' : sp === 'bolt' ? 'sprint' : left < 60000 ? 'go now' : 'leave in'}</i></span></div>`;
+        + `<i>${far ? 'departs in' : sp === 'run' ? 'run' : sp === 'bolt' ? 'sprint' : left < 60000 ? 'go now' : 'leave in'}</i></span></div>`;
     }
   }
-  $('board').innerHTML = h;
+  $('blist').innerHTML = h;
 }
 
 // hundredths need more than one paint per second
 function frame(){
   if (!document.hidden) {
     const now = Date.now();
-    if (tab === 'main' && clockCs && clockAt != null) setClock(clockAt - now, true);
-    else if (tab === 'board') for (const b of $('board').querySelectorAll('[data-cs]')) b.textContent = fmt(+b.dataset.start - now, true);
+    if (tab !== 'board' && clockCs && clockAt != null) setClock(clockAt - now, true);
+    else if (tab === 'board') for (const b of $('blist').querySelectorAll('[data-cs]')) b.textContent = fmt(+b.dataset.start - now, true);
   }
   requestAnimationFrame(frame);
 }
@@ -717,13 +780,25 @@ $('f').onsubmit = e => {
     stop: pick.lat ? {lat:+pick.lat, lon:+pick.lon} : sameStop ? cfg.stop : null};
   save(); closeSet();
   if (cfg.track) startWatch(); else stopWatch();
-  away = isAway(); deps = []; loaded = false; board = []; boardAt = 0; walks.clear(); routedAt = null;
+  away = isAway(); deps = []; loaded = false; hdeps = []; hloaded = false; board = []; boardAt = 0; walks.clear(); routedAt = null;
+  if (away) loadHome(); else if (tab === 'home') tab = 'main';
   paintTabs(); tick(); load(); ensureHome(); routeWalks(true);
 };
 $('close').onclick = closeSet;
 $('openSet').onclick = openSet;
 $('tMain').onclick = () => setTab('main');
+$('tHome').onclick = () => setTab('home');
 $('tBoard').onclick = () => setTab('board');
+let tbq;
+$('bq').oninput = e => { clearTimeout(tbq); const v = e.target.value.trim();
+  tbq = setTimeout(async () => { if (v.length < 2) { $('bhits').innerHTML = ''; return; }
+    try { const st = await findStations(v, 'station');
+      $('bhits').innerHTML = st.length ? st.map(s => hitBtn(s, false)).join('') : '<p class="bnote">Nothing found. Try “Town, Stop”.</p>'; }
+    catch(e) { $('bhits').innerHTML = '<p class="bnote">Search failed. Check your connection.</p>'; } }, 300); };
+$('bhits').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  bpick = pickFrom(b); $('bq').value = bpick.name; $('bhits').innerHTML = ''; $('bq').blur();
+  board = []; boardAt = 0; tick(); loadBoard(); routeWalks(true); };
+$('bnear').onclick = () => { bpick = null; $('bq').value = ''; $('bhits').innerHTML = ''; board = []; boardAt = 0; tick(); loadBoard(); };
 
 setInterval(tick, 1000);
 setInterval(load, POLL);

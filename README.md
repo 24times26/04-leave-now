@@ -12,9 +12,10 @@ A countdown to when you must leave the house to catch your tram or train, for pe
 - Optional **destination**: only shows connections that actually get you there. That solves stops with many lines and directions. Without a destination, you can filter by line or direction.
 - Three speeds decide the state, from leaving now: walk (plus a shoe buffer), run (walk ÷ 1.7), full sprint (walk ÷ 3).
 - **Hundredths**: once it's urgent (Leave. Now., Run., Full sprint., Pray.), the countdown adds hundredths of a second.
-- **Way home**: with location on, the app notices when you're away from home and the first tab switches to *Way home*: the fastest connection from the nearest stops back to your home stop, with the walk to that stop, and when you'll be home. Home is either "around my stop" or an exact spot ("Right here" in Setup). At home, everything works as before.
-- **Automatic walk times**: with location on, the walk to each stop is a real walking route from where you are (OpenStreetMap, via the FOSSGIS foot router), recalculated as you move. Without a route it falls back to straight line × 1.3, and without location to the minutes set in Setup.
-- **Nearby** tab: the stops around you (or your home stop if location is off), and for every line and direction only the next one you can still catch, each with its own countdown and colour: leave in, go now, run, sprint.
+- **Three tabs**:
+  - **Leave**: the classic countdown from your home stop, always.
+  - **Way home**: set home once (in Setup: around your stop, or "Right here"). Whenever you're not home, this tab is active: it opens by itself when you leave and shows the fastest connection from the nearest stops back home, with the walk and when you'll be home. At home it just says so.
+  - **Timetables**: the stops around you, or any stop you search. For every line and direction only the next one you can still catch, each with its own countdown: leave in, go now, run, sprint. A searched stop too far to walk shows plain departure countdowns.
 
 | State | When | Colour |
 | --- | --- | --- |

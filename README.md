@@ -11,6 +11,8 @@ A countdown to when you must leave the house to catch your tram or train, for pe
 - Pick your stop manually, or use **Nearby** (needs https): it finds the closest stops and estimates the walking time.
 - Optional **destination**: only shows connections that actually get you there. That solves stops with many lines and directions. Without a destination, you can filter by line or direction.
 - Three speeds decide the state, from leaving now: walk (plus a shoe buffer), run (walk ÷ 1.7), full sprint (walk ÷ 3).
+- **Unfold the connection**: tap it to see every leg with times, platforms and how long you have to change (tight changes are marked), plus the next connections. Without a destination: the stops of the line.
+- **Walks**: a connection that starts with a walk to a bigger station counts that walk too. Three walking speeds in Setup.
 - **Hundredths**: once it's urgent (Leave. Now., Run., Full sprint., Pray.), the countdown adds hundredths of a second.
 - **Three tabs**, as one segmented menu that stays readable on every colour:
   - **Leave**: the classic countdown from your home stop, always. **Schedules** (chips under the stop): name, days, from–until, optional destination, line filter and shoe buffer, e.g. "Work, Mo–Fr 07:00–09:00 → Hardbrücke". *Auto* follows the schedule you're in (dashed chip), *Default* is your normal setup; tap a schedule to pin it, tap it again to edit or delete.

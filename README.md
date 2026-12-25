@@ -11,10 +11,19 @@ A countdown to when you must leave the house to catch your tram or train, for pe
 - Pick your stop manually, or use **Nearby** (needs https): it finds the closest stops and estimates the walking time.
 - Optional **destination**: only shows connections that actually get you there. That solves stops with many lines and directions. Without a destination, you can filter by line or direction.
 - Three speeds decide the state, from leaving now: walk (plus a shoe buffer), run (walk ÷ 1.7), full sprint (walk ÷ 3).
+- **Unfold the connection**: tap it to see every leg with times, platforms and how long you have to change (tight changes are marked), plus the next connections. Without a destination: the stops of the line.
+- **Walks**: a connection that starts with a walk to a bigger station counts that walk too. Three walking speeds in Setup.
+- **The cost of walking**: with a destination, and on the way home, it says when you'd be there on foot all the way and how much later (or earlier) that is. When it says run, it also says how much later the walkable one gets you there.
+- **At the stop**: within about 50 m the walk counts as zero, without shoe buffer.
 - **Hundredths**: once it's urgent (Leave. Now., Run., Full sprint., Pray.), the countdown adds hundredths of a second.
-- **Way home**: with location on, the app notices when you're away from home and the first tab switches to *Way home*: the fastest connection from the nearest stops back to your home stop, with the walk to that stop, and when you'll be home. Home is either "around my stop" or an exact spot ("Right here" in Setup). At home, everything works as before.
-- **Automatic walk times**: with location on, the walk to each stop is a real walking route from where you are (OpenStreetMap, via the FOSSGIS foot router), recalculated as you move. Without a route it falls back to straight line × 1.3, and without location to the minutes set in Setup.
-- **Nearby** tab: the stops around you (or your home stop if location is off), and for every line and direction only the next one you can still catch, each with its own countdown and colour: leave in, go now, run, sprint.
+- **Three tabs**, as one segmented menu that stays readable on every colour:
+  - **Leave**: the classic countdown from your home stop, always. **Schedules** (chips under the stop): name, days, from–until, optional destination, line filter and shoe buffer, e.g. "Work, Mo–Fr 07:00–09:00 → Hardbrücke". *Auto* follows the schedule you're in (dashed chip), *Default* is your normal setup; tap a schedule to pin it, tap it again to edit or delete.
+  - **Way home**: set home once (in Setup: around your stop, or "Right here"). Whenever you're not home, this tab is active: it opens by itself when you leave and shows the fastest connection from the nearest stops back home, with the walk and when you'll be home. At home it just says so.
+  - **Timetables**: switch the place with chips: *Around me*, *Home*, your **favourites** (tap the star next to a stop), and the last five stops you searched. Search any stop. Calm on purpose: for every line and direction the next one you can catch, minutes to departure and one quiet word (leave in, go now, tight). No colours, no seconds. A searched stop too far to walk shows plain departures.
+
+- **German and English**: follows the browser language, switch in Setup. Another language is one more map in `src/app.html`.
+- **Installable**: manifest, icons and a small service worker, so it opens full screen from the home screen and without a connection (departures still need one).
+- **Visit counting is opt-in** (Setup, off by default): only then is GoatCounter loaded, at most once a day, with `leave-now/neu`, `leave-now/wieder` and `leave-now/homescreen`. No stops, no location.
 
 | State | When | Colour |
 | --- | --- | --- |
@@ -48,6 +57,7 @@ As an OFL derivative, Zuricc may be shared, bundled and sold *with* software, bu
 index.html          the built app (open this)
 src/app.html        source, with font placeholders
 src/build.py        embeds fonts/ into index.html: python3 src/build.py
+manifest.webmanifest, icons/, sw.js   home screen install and offline start
 fonts/              Zuricc (400, 500, 700, 900), Zuricc Display (900), OFL.txt
 tools/make_zuricc.py  builds Zuricc from Inter Tight (needs fonttools, brotli, skia-pathops)
 ```
@@ -65,11 +75,10 @@ Not built yet. Roughly in order of effort, smallest first.
 
 **Verify and ship**
 - Turn on GitHub Pages and test live timetable calls and location search from a real phone. So far only tested with mocked data.
-- Add a web app manifest and icon, so "Add to Home Screen" gives a proper full-screen app.
+- Add a privacy notice (hosting, timetable, routing and location requests, opt-in counting).
 
 **Tuning**
 - "How fast are you?" setting for the jog (now ÷ 1.7) and full-sprint (now ÷ 3) factors.
-- Favourite stops: save a few (office, gym) and switch with one tap.
 - Test the way-home switch on a real phone: radius, GPS accuracy indoors, battery use of the location watch.
 - Better copy for night-service and Sunday gaps ("Next tram: tomorrow. Sleep.").
 

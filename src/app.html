@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EFEDE8">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leave Now">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Leave Now</title>
 <style>
 /* VOICE: deadpan; one verdict, one number, one connection
@@ -28,6 +33,7 @@
   --bg:var(--paper); --fg:var(--ink);
 }
 *{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
 html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--fg);font:400 var(--t-s)/1.3 Zuricc,"Helvetica Neue",Helvetica,Arial,sans-serif;
   transition:background-color .5s,color .5s;-webkit-font-smoothing:antialiased}
@@ -39,23 +45,46 @@ body[data-s=run]{--bg:var(--red);--fg:var(--paper)}
 body[data-s=bolt]{--bg:var(--ink);--fg:var(--vermilion)}
 body[data-s=light]{--bg:var(--night);--fg:var(--brass)}
 body[data-s=gone],body[data-s=setup]{--bg:var(--ink);--fg:var(--paper)}
-body[data-s=board]{--bg:var(--paper);--fg:var(--ink)}
+body[data-s=board],body[data-s=home]{--bg:var(--paper);--fg:var(--ink)}
 
 .frame{height:100dvh;display:grid;
   padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
   grid-template-areas:"top" "mood" "clock" "info";row-gap:clamp(14px,3vmin,28px)}
-.top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;row-gap:6px}
-.tabs{display:flex;gap:20px}
+.top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:18px;row-gap:14px}
+/* the triple menu: three equal segments, the active one inverted, readable on every background */
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:var(--heavy) solid currentColor;min-width:0}
 .tabs[hidden]{display:none}
-.tabs button{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-bottom:var(--heavy) solid transparent;padding:0;min-height:40px;margin-block:-8px;opacity:.55;cursor:pointer}
-.tabs button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
+.tabs button{font:inherit;font-size:clamp(13px,3.7vw,16px);font-weight:700;color:inherit;background:none;border:0;border-left:var(--heavy) solid currentColor;
+  min-height:46px;padding:0 3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button:first-child{border-left:0}
+.tabs button[aria-selected=true]{background:var(--fg);color:var(--bg)}
+.tabs button[data-live=true]::after{content:'';display:inline-block;width:.28em;height:.28em;background:currentColor;transform:rotate(45deg);margin-left:.25em;vertical-align:.22em}
+.frame[data-idle] .clock{visibility:hidden}
+/* chips: schedules on Leave, places on Timetables */
+.chips{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad)}
+.chips::-webkit-scrollbar{display:none}
+.chips[hidden],.frame:not([data-tab=main]) #lchips{display:none}
+.chips button{flex:none;font:inherit;font-size:14px;font-weight:700;color:inherit;background:none;border:2px solid currentColor;
+  min-height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.chips button[data-on=true]:not([aria-pressed=true]){border-style:dashed}
+#bchips{padding-top:4px;padding-bottom:10px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);border:2px solid var(--ink)}
+.days button{font:inherit;font-size:14px;font-weight:700;min-height:44px;border:0;border-left:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.days button:first-child{border-left:0}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+input[type=time]{font-variant-numeric:tabular-nums}
+.bsearch{position:sticky;top:0;z-index:1;background:var(--bg);padding:6px 0 4px}
+.bsearch input{border-bottom-width:var(--heavy)}
+#bhits button{color:var(--ink)}
+.meta.wrap{white-space:normal;overflow:visible}
 .where{grid-column:1/-1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .where span{font-weight:400}
 .btn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-height:44px;min-width:44px;margin-block:-12px;text-align:right;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 
-.mood{grid-area:mood;font-weight:900;font-size:var(--t-l);line-height:.9;letter-spacing:-.04em;margin-top:clamp(8px,3vh,40px);text-wrap:balance}
+.mood{grid-area:mood;font-weight:900;font-size:var(--t-l);line-height:.9;letter-spacing:-.04em;margin-top:clamp(14px,4vh,48px);text-wrap:balance}
 .aside{display:block;font-weight:400;font-size:var(--t-s);letter-spacing:0;line-height:1.3;margin-top:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .clock{grid-area:clock;container-type:size;display:flex;align-items:flex-end;min-height:0}
@@ -81,18 +110,17 @@ button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-
 .bst:first-child{padding-top:4px}
 .bst b{font-weight:900;font-size:var(--t-m);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bst span{white-space:nowrap}
+.bst b{flex:1}
+.star{font:inherit;font-size:24px;line-height:1;color:inherit;background:none;border:0;cursor:pointer;min-width:44px;min-height:44px;margin:-14px -10px -14px -6px;flex:none;align-self:center}
 .row{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--stone)}
 .bl b{display:block;background:var(--ink);color:var(--paper);font-weight:900;font-size:18px;line-height:1;text-align:center;padding:5px 2px;white-space:nowrap;overflow:hidden}
-.bl i,.bcd i{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+.bl i{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+.bcd i{display:block;font-style:normal;font-size:13px;margin-top:2px;white-space:nowrap}
 .bl i{text-align:center}
 .bto b{display:block;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bto span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcd{text-align:right}
-.bcd b{display:inline-block;font-weight:900;font-size:26px;line-height:1;letter-spacing:-.02em;padding:5px 6px;margin-right:-6px}
-.row[data-l=shoes] .bcd b{background:var(--brass)}
-.row[data-l=go] .bcd b{background:var(--vermilion)}
-.row[data-l=run] .bcd b{background:var(--red);color:var(--paper)}
-.row[data-l=bolt] .bcd b{background:var(--ink);color:var(--vermilion)}
+.bcd b{display:inline-block;font-weight:900;font-size:26px;line-height:1;letter-spacing:-.02em}
 
 .info{grid-area:info;border-top:var(--heavy) solid currentColor;padding-top:clamp(10px,1.8vmin,16px);display:grid;gap:6px}
 .conn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:baseline;font-size:var(--t-m);line-height:1.1}
@@ -112,6 +140,29 @@ button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-
 @media (orientation:landscape) and (max-height:430px){.aside,.alt{display:none}}
 @media (prefers-reduced-motion:reduce){body{transition:none}.colon i{transition:none}}
 
+/* the connection, unfolded */
+#info[data-more]{cursor:pointer}
+.more{font:inherit;font-weight:700;color:inherit;background:none;border:2px solid currentColor;min-height:40px;padding:0 12px;justify-self:start;cursor:pointer;margin-top:4px}
+#trip{margin-bottom:0;width:min(560px,100vw);max-width:none;max-height:88dvh}
+.trip{padding:20px 20px max(20px,env(safe-area-inset-bottom))}
+.tc{border-bottom:1px solid var(--stone)}
+.th{font:inherit;color:inherit;background:none;border:0;width:100%;text-align:left;cursor:pointer;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.th b{font-weight:900;font-size:20px;letter-spacing:-.02em}
+.th i{font-style:normal;font-weight:700}
+.th span{grid-column:1/-1;font-size:14px}
+.legs{list-style:none;padding:0 0 16px}
+.legs li{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;align-items:baseline}
+.legs time{font-weight:900;font-variant-numeric:tabular-nums}
+.legs time small{font-size:12px;color:var(--red)}
+.legs .pl{font-size:13px;white-space:nowrap}
+.legs .ride{grid-column:2/-1;font-size:14px}
+.legs .ride b{background:var(--ink);color:var(--paper);font-weight:900;padding:2px 6px;margin-right:6px}
+.legs .chg,.legs .foot{display:block;margin:4px 0 4px calc(4.4em + 10px);padding:8px 10px;border:2px solid var(--ink);font-size:14px;font-weight:700}
+.legs .foot{border-style:dashed;font-weight:400}
+.legs .chg[data-w=tight]{background:var(--brass)}
+.legs .chg[data-w=gone]{background:var(--red);color:var(--paper);border-color:var(--red)}
+.legs .stop{padding:3px 0;font-size:14px}.legs .stop time{font-weight:700}
+
 /* settings sheet */
 dialog{border:0;padding:0;margin:auto;width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 16px);background:var(--paper);color:var(--ink);overflow:auto}
 dialog::backdrop{background:rgba(13,13,13,.78)}
@@ -124,6 +175,7 @@ label{display:grid;gap:6px}
 label i,legend i{font-style:normal;font-weight:400}
 input{font:inherit;font-size:17px;min-height:44px;border:0;border-bottom:1px solid var(--ink);background:transparent;padding:0;width:100%;border-radius:0;color:inherit}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.seg.three{grid-template-columns:repeat(3,1fr)}
 .seg button{font:inherit;font-size:15px;font-weight:700;min-height:44px;border:0;background:none;color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .hits{display:grid}
@@ -149,20 +201,32 @@ details[open]{display:grid;gap:12px}
   <header class="top">
     <nav class="tabs" id="tabs" role="tablist" hidden>
       <button type="button" role="tab" id="tMain" aria-selected="true">Leave</button>
-      <button type="button" role="tab" id="tBoard" aria-selected="false">Nearby</button>
+      <button type="button" role="tab" id="tHome" aria-selected="false">Way home</button>
+      <button type="button" role="tab" id="tBoard" aria-selected="false">Timetables</button>
     </nav>
     <button class="btn" id="openSet" type="button" aria-label="Settings">Set</button>
     <div class="where" id="where">Leave Now</div>
+    <div class="chips" id="lchips" role="group" aria-label="Schedules" hidden></div>
   </header>
   <p class="mood" id="mood">Where do you live?<span class="aside">Pick a stop, or let me find the nearest one.</span></p>
   <div class="clock"><div id="clock" aria-label="Time until you leave"><span id="mm">0</span><span class="colon" aria-hidden="true"><i></i><i></i></span><span id="ss">00</span><span class="csw" id="csw" hidden><span class="dot" aria-hidden="true"></span><span id="cs">00</span></span></div></div>
   <div class="info" id="info"></div>
-  <section class="board" id="board" aria-label="Departures nearby"></section>
+  <section class="board" id="board" aria-label="Timetables">
+    <div class="bsearch"><input id="bq" type="search" placeholder="Search a stop" autocomplete="off" aria-label="Search a stop"></div>
+    <div class="hits" id="bhits"></div>
+    <div class="chips" id="bchips" role="group" aria-label="Location"></div>
+    <div id="blist"></div>
+  </section>
 </div>
 
 <dialog id="set">
   <form id="f">
     <div class="sh"><h2>Setup</h2><button type="button" class="btn" id="close">Close</button></div>
+
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" data-lang="de" lang="de">Deutsch</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
 
     <fieldset>
       <legend>From</legend>
@@ -180,6 +244,13 @@ details[open]{display:grid;gap:12px}
       <label>Walk to stop, min <input id="walk" type="number" inputmode="numeric" min="0" max="60" value="5"></label>
       <label>Shoe buffer, min <input id="buf" type="number" inputmode="numeric" min="0" max="15" value="1"></label>
     </div>
+
+    <fieldset>
+      <legend>How fast do you walk? <i>· for walks worked out from your location</i></legend>
+      <div class="seg three" role="group" id="pace">
+        <button type="button" data-p="67">Easy</button><button type="button" data-p="80">Normal</button><button type="button" data-p="93">Brisk</button>
+      </div>
+    </fieldset>
 
     <fieldset>
       <legend>Going to <i>· optional, solves the many-lines problem</i></legend>
@@ -204,10 +275,50 @@ details[open]{display:grid;gap:12px}
       <label>Direction contains <i>· e.g. Bahnhof</i><input id="dir" autocomplete="off"></label>
     </details>
 
+    <fieldset>
+      <label class="chk"><input type="checkbox" id="stats"> <span>Count my visits <i>· optional, helps me improve the app</i></span></label>
+      <p class="note">If on, this device remembers the day of your last visit and tells GoatCounter once a day whether you’re new or back. No stops, no location. Switch it off any time.</p>
+    </fieldset>
+
     <p class="msg" id="msg"></p>
     <button class="go" type="submit">Save</button>
+    <button class="ghost" type="button" id="install" hidden>Add to home screen</button>
+    <p class="note" id="installNote"></p>
     <p class="src">Live timetable data from transport.opendata.ch. Settings stay on this device.</p>
   </form>
+</dialog>
+
+<dialog id="sched">
+  <form id="sf">
+    <div class="sh"><h2 id="sTitle">Schedule</h2><button type="button" class="btn" id="sClose">Close</button></div>
+    <label>Name <input id="sName" autocomplete="off" placeholder="e.g. Work, School, Gym"></label>
+    <fieldset><legend>Days</legend><div class="days" id="sDays"></div></fieldset>
+    <div class="two">
+      <label>From <input id="sFrom" type="time" value="07:00"></label>
+      <label>Until <input id="sTo" type="time" value="09:00"></label>
+    </div>
+    <fieldset>
+      <legend>Going to <i>· optional</i></legend>
+      <input id="sdq" autocomplete="off" placeholder="e.g. Zürich Hardbrücke" aria-label="Destination">
+      <div class="hits" id="sdhits"></div>
+    </fieldset>
+    <div class="two">
+      <label>Only lines <i>· 4, 10, S8</i><input id="sLines" autocomplete="off"></label>
+      <label>Direction contains <input id="sDir" autocomplete="off"></label>
+    </div>
+    <label>Shoe buffer, min <input id="sBuf" type="number" inputmode="numeric" min="0" max="15"></label>
+    <p class="msg" id="sMsg"></p>
+    <button class="go" type="submit">Save schedule</button>
+    <button class="ghost" type="button" id="sDel" hidden>Delete schedule</button>
+    <p class="src">Leaves from your home stop. Inside its days and hours the Leave tab follows this schedule; outside, your normal setup.</p>
+  </form>
+</dialog>
+
+<dialog id="trip" aria-labelledby="tripT">
+  <div class="trip">
+    <div class="sh"><h2 id="tripT">Connection</h2><button type="button" class="btn" id="tripClose">Close</button></div>
+    <div id="tripL"></div>
+  </div>
 </dialog>
 
 <script>
@@ -215,8 +326,9 @@ details[open]{display:grid;gap:12px}
 const API = 'https://transport.opendata.ch/v1/';
 const $ = id => document.getElementById(id);
 const JOG = 1.7, BOLT = 3, POLL = 45000, WALK_M_PER_MIN = 80, DETOUR = 1.3;
+const FAR = 2500;        // further than this, walking times make no sense: plain departures
 
-const COPY = {
+const COPY_EN = {
   plenty:[['Plenty of time.','Make another coffee.'],['Relax.','Nobody is ever this early.'],['No rush.','Enjoy it. It’s rare.']],
   fine:  [['You’re fine.','Probably.'],['All good.','Famous last words.'],['Fine.','Find your keys.']],
   shoes: [['Shoes. Now.','Not after this video.'],['Keys. Phone.','In that order.'],['Tight.','This is not a drill.']],
@@ -227,7 +339,7 @@ const COPY = {
   gone:  [['Gone.','There will be another one.'],['Missed it.','As is tradition.'],['Still fine.','Said nobody on that platform.']]
 };
 // on the way home, some states get other asides
-const HOMEWARD = {
+const HOMEWARD_EN = {
   plenty:[['Plenty of time.','One more round.'],['No rush.','Home will wait.'],['Relax.','The sofa isn’t going anywhere.']],
   fine:  [['You’re fine.','Start saying goodbye.'],['All good.','Goodbyes take ten minutes. Start.'],['Fine.','Find your jacket.']],
   shoes: [['Jacket. Now.','Say goodbye on the way out.'],['Wrap it up.','Mid-sentence is fine.'],['Tight.','Pay now. Leave now.']],
@@ -237,17 +349,129 @@ const HOMEWARD = {
 // ---------- settings ----------
 // home: {lat, lon, src:'stop'|'here'}; track: use the device location (way home, Nearby tab)
 // autoWalk: work out the walk to the home stop from where you are; stop: the home stop's coordinates
-const DEF = {mode:'near', id:null, name:null, walk:5, buf:1, dest:null, destName:null, lines:'', dir:'', track:true, home:null, autoWalk:true, stop:null};
+const DEF = {mode:'near', id:null, name:null, walk:5, buf:1, dest:null, destName:null, lines:'', dir:'', track:true, home:null, autoWalk:true, stop:null, schedules:[], recent:[], favs:[], lang:null, stats:false, pace:80};
 let cfg = {...DEF};
 try { cfg = {...DEF, ...JSON.parse(localStorage.getItem('leavenow') || '{}')}; } catch(e){}
 const save = () => { try { localStorage.setItem('leavenow', JSON.stringify(cfg)); } catch(e){} };
+
+// ---------- language ----------
+// English is the key; every other language is a map from it. {0}, {1} are filled in by t().
+// Another language: add its map and copy here and a button in Setup.
+const DE = {
+  'you’re there':'du bist da', 'now':'jetzt', 'leave in {0}′':'los in {0}′',
+  'On foot all the way: {0}{1}′, there at {2}':'Ganz zu Fuss: {0}{1}′, dort um {2}', '{0}′ later.':'{0}′ später.', '{0}′ earlier. Walk.':'{0}′ früher. Lauf.', 'just as fast.':'gleich schnell.',
+  'There {0}′ earlier.':'{0}′ früher dort.', 'There {0}′ later.':'{0}′ später dort.',
+  'Connection':'Verbindung', 'Changes and times':'Umstiege und Zeiten', 'Stops and times':'Halte und Zeiten', 'direct':'direkt', '{0} min':'{0} Min.',
+  'Leave':'Los', 'Walk {0} min to {1}':'{0} Min. zu Fuss bis {1}', 'Walk {0} min home':'{0} Min. zu Fuss nach Hause', 'towards {0}':'Richtung {0}',
+  'Change: {0} min':'Umsteigen: {0} Min.', 'Change: {0} min, {1} of them walking':'Umsteigen: {0} Min., davon {1} zu Fuss', 'tight':'knapp', 'You’ll probably miss this one.':'Anschluss wohl verpasst.', 'at home':'daheim', 'Gone by now.':'Inzwischen weg.',
+  'How fast do you walk?':'Wie schnell gehst du?', '· for walks worked out from your location':'· für Fusswege ab deinem Standort', 'Easy':'Gemütlich', 'Normal':'Normal', 'Brisk':'Zügig',
+  'Way home':'Heimweg', 'Timetables':'Abfahrten', 'Set':'Setup', 'Settings':'Einstellungen', 'Schedules':'Zeitpläne',
+  'Where do you live?':'Wo wohnst du?', 'Pick a stop, or let me find the nearest one.':'Wähle eine Haltestelle, oder ich suche die nächste.',
+  'Time until you leave':'Zeit, bis du losmusst', 'Search a stop':'Haltestelle suchen', 'Location':'Ort', 'Language':'Sprache',
+  'Setup':'Setup', 'Close':'Schliessen', 'From':'Von', 'Nearby':'In der Nähe', 'Pick a stop':'Selbst wählen', 'Use my location':'Meinen Standort nutzen',
+  'Stop':'Haltestelle', 'e.g. Zürich, Kalkbreite':'z. B. Zürich, Kalkbreite', 'Walk to stop, min':'Fussweg, Min.', 'Shoe buffer, min':'Schuhpuffer, Min.',
+  'Going to':'Nach', '· optional, solves the many-lines problem':'· freiwillig, hilft bei vielen Linien', 'e.g. Zürich Hardbrücke':'z. B. Zürich Hardbrücke', 'Destination':'Ziel',
+  'Home is':'Zuhause ist', '· for the way home when you’re out':'· für den Heimweg, wenn du unterwegs bist', 'Around my stop':'Rund um die Haltestelle', 'Right here':'Genau hier',
+  'Use my location: way home when I’m out, departures nearby':'Standort nutzen: Heimweg unterwegs, Abfahrten in der Nähe',
+  'Work out my walk to the stop from where I am':'Fussweg ab meinem Standort berechnen', '· the minutes above are the fallback':'· sonst gelten die Minuten oben',
+  'No destination? Filter lines':'Kein Ziel? Linien filtern', 'Only lines':'Nur Linien', '· comma separated: 4, 10, S8':'· mit Komma getrennt: 4, 10, S8', '· 4, 10, S8':'· 4, 10, S8',
+  'Direction contains':'Richtung enthält', '· e.g. Bahnhof':'· z. B. Bahnhof', 'Save':'Speichern',
+  'Live timetable data from transport.opendata.ch. Settings stay on this device.':'Live-Fahrplan von transport.opendata.ch. Einstellungen bleiben auf diesem Gerät.',
+  'Count my visits':'Meine Besuche mitzählen', '· optional, helps me improve the app':'· freiwillig, hilft mir beim Verbessern',
+  'If on, this device remembers the day of your last visit and tells GoatCounter once a day whether you’re new or back. No stops, no location. Switch it off any time.':'Wenn an, merkt sich dieses Gerät den Tag deines letzten Besuchs und meldet GoatCounter einmal am Tag, ob du neu oder zurück bist. Keine Haltestellen, kein Standort. Jederzeit wieder ausschaltbar.',
+  'Schedule':'Zeitplan', 'Name':'Name', 'e.g. Work, School, Gym':'z. B. Arbeit, Schule, Training', 'Days':'Tage', 'Until':'Bis', '· optional':'· freiwillig',
+  'Save schedule':'Zeitplan speichern', 'Delete schedule':'Zeitplan löschen', 'Edit schedule':'Zeitplan ändern', 'New schedule':'Neuer Zeitplan',
+  'Leaves from your home stop. Inside its days and hours the Leave tab follows this schedule; outside, your normal setup.':'Ab deiner Haltestelle. In diesem Zeitfenster folgt «Los» dem Zeitplan, sonst dem normalen Setup.',
+  'Give it a name.':'Gib ihm einen Namen.', 'Pick at least one day.':'Wähle mindestens einen Tag.', 'Pick the destination from the list, or clear it.':'Wähle das Ziel aus der Liste oder leere das Feld.', 'Choose a stop first.':'Wähle zuerst eine Haltestelle.',
+  'Mo':'Mo','Tu':'Di','We':'Mi','Th':'Do','Fr':'Fr','Sa':'Sa','Su':'So',
+  '+ Schedule':'+ Zeitplan', 'Default':'Standard', 'Around me':'Um mich', 'Home':'Zuhause', 'Around you':'Um dich herum', '{0} stops':'{0} Haltestellen', 'Your stop':'Deine Haltestelle',
+  'home stop':'Zuhause', 'picked':'gewählt', 'favourite':'Favorit', 'Add {0} to favourites':'{0} zu Favoriten hinzufügen', 'Remove {0} from favourites':'{0} aus Favoriten entfernen',
+  '{0}′ walk':'{0}′ zu Fuss', 'to {0}':'nach {0}', 'home to {0}':'heim nach {0}', 'from {0}, {1}':'ab {0}, {1}', 'Pl. {0}':'Gl. {0}', 'home {0}':'daheim {0}', 'arrive {0}':'an {0}',
+  '{0} change':'{0}× umsteigen', '{0} changes':'{0}× umsteigen', 'then {0}':'dann {0}', 'offline':'offline', '{0} away':'{0} entfernt', 'departures':'Abfahrten',
+  'Run at {0}':'Renn um {0}', 'Sprint at {0}':'Sprint um {0}', 'Leave at {0}':'Los um {0}', 'Needs a {0}′ delay':'Braucht {0}′ Verspätung',
+  'Or run for the {0} at {1}.':'Oder renn: {0} um {1}.', 'Or full sprint for the {0} at {1}.':'Oder voller Sprint: {0} um {1}.', 'Or walk: {0} at {1}, leave in {2}′.':'Oder gemütlich: {0} um {1}, los in {2}′.',
+  'Next one leaves at {0}.':'Das nächste fährt um {0}.', 'Still fine.':'Passt noch.', 'It is not. Go.':'Tut es nicht. Geh.',
+  'go now':'jetzt los',
+  'Tram':'Tram','Bus':'Bus','Boat':'Schiff','Cable':'Bahn','Metro':'Metro','Train':'Zug',
+  'Loading.':'Lädt.', 'Looking for the way home.':'Suche den Heimweg.', 'Asking the timetable.':'Frage den Fahrplan.', 'No signal.':'Kein Empfang.',
+  'The timetable didn’t answer ({0}). Retrying.':'Der Fahrplan antwortet nicht ({0}). Neuer Versuch.', 'The timetable didn’t answer. Retrying.':'Der Fahrplan antwortet nicht. Neuer Versuch.',
+  'Nothing.':'Nichts.', 'No connections home right now. Taxi?':'Gerade nichts nach Hause. Taxi?', 'No connections there right now.':'Gerade keine Verbindung dorthin.', 'No departures match your filter.':'Keine Abfahrt passt zum Filter.',
+  'Nothing you can still catch here.':'Hier erwischst du nichts mehr.',
+  'Way home needs your location.':'Heimweg braucht deinen Standort.', 'Turn on “Use my location” in Set.':'Schalte «Standort nutzen» im Setup ein.', 'Location blocked.':'Standort blockiert.', 'Allow it for this page, then I’ll find the way home.':'Erlaube ihn für diese Seite, dann finde ich heim.',
+  'Finding you.':'Suche dich.', 'One moment.':'Moment.', 'You’re home.':'Du bist daheim.', 'Nothing to catch. Put the kettle on.':'Nichts zu erwischen. Setz Tee auf.',
+  'Home:':'Zuhause:', 'this exact spot':'genau dieser Ort', 'around {0}':'rund um {0}', 'When you’re out, this tab takes over and shows the fastest way back.':'Bist du unterwegs, zeigt dieser Tab den schnellsten Weg zurück.', 'Set home to exactly here':'Zuhause genau hier setzen',
+  'Location is off in Setup, so this is your home stop.':'Standort ist im Setup aus, darum deine Haltestelle.', 'Location blocked, so this is your home stop.':'Standort blockiert, darum deine Haltestelle.', 'Finding you. Meanwhile, your home stop.':'Suche dich. Solange deine Haltestelle.',
+  'Home is this exact spot (±{0} m).':'Zuhause ist genau hier (±{0} m).', 'Home is within a few minutes’ walk of your stop.':'Zuhause ist ein paar Minuten um deine Haltestelle.',
+  'Location isn’t available here.':'Standort ist hier nicht verfügbar.', 'Location isn’t available here. Pick a stop instead.':'Standort ist hier nicht verfügbar. Wähle selbst eine Haltestelle.', 'Location blocked. Home stays around your stop.':'Standort blockiert. Zuhause bleibt rund um die Haltestelle.', 'Location blocked. Allow it, or pick a stop.':'Standort blockiert. Erlaube ihn oder wähle selbst.',
+  'Locating…':'Suche…', 'No stops nearby. Pick one instead.':'Keine Haltestelle in der Nähe. Wähle selbst.', 'Couldn’t reach the timetable.':'Fahrplan nicht erreichbar.', 'Nothing found. Try “Town, Stop”.':'Nichts gefunden. Versuch «Ort, Haltestelle».', 'Search failed. Check your connection.':'Suche fehlgeschlagen. Prüf deine Verbindung.',
+  'Add to home screen':'Zum Homescreen hinzufügen', 'On iPhone: tap Share, then “Add to Home Screen”.':'Auf dem iPhone: «Teilen» antippen, dann «Zum Home-Bildschirm».'
+};
+const COPY_DE = {
+  plenty:[['Viel Zeit.','Mach noch einen Kaffee.'],['Ruhig.','So früh ist sonst nie jemand.'],['Kein Stress.','Geniess es. Kommt selten vor.']],
+  fine:  [['Passt.','Wahrscheinlich.'],['Alles gut.','Berühmte letzte Worte.'],['Passt schon.','Such mal die Schlüssel.']],
+  shoes: [['Schuhe. Jetzt.','Nicht erst nach dem Video.'],['Schlüssel. Handy.','In dieser Reihenfolge.'],['Knapp.','Das ist keine Übung.']],
+  go:    [['Los. Jetzt.','Die Tür ist gleich da.'],['Geh.','Nicht aufs WC. Raus.'],['Jetzt.','Du hast es kommen sehen.']],
+  run:   [['Renn.','Würde ist freiwillig.'],['Trab. Zügig.','Rucksack festziehen.'],['Renn los.','Das Tram verhandelt nicht.']],
+  bolt:  [['Voller Sprint.','Alles, was du hast.'],['Sprint.','Wie der Wind. Schneller.'],['Vollgas.','Die Würde bleibt daheim.']],
+  light: [['Bete.','Das ist die Schweiz. Es ist pünktlich.'],['Lichttempo.','Das ist die Schweiz. Es ist pünktlich.'],['Hoffe.','Das ist die Schweiz. Es ist pünktlich.']],
+  gone:  [['Weg.','Es kommt wieder eins.'],['Verpasst.','Wie es Brauch ist.'],['Passt noch.','Sagte niemand auf diesem Perron.']]
+};
+const HOMEWARD_DE = {
+  plenty:[['Viel Zeit.','Eine Runde geht noch.'],['Kein Stress.','Das Zuhause wartet.'],['Ruhig.','Das Sofa läuft nicht weg.']],
+  fine:  [['Passt.','Fang an, dich zu verabschieden.'],['Alles gut.','Tschüss sagen dauert zehn Minuten. Fang an.'],['Passt schon.','Such mal die Jacke.']],
+  shoes: [['Jacke. Jetzt.','Tschüss sagst du im Gehen.'],['Komm zum Schluss.','Mitten im Satz ist ok.'],['Knapp.','Zahlen. Dann gehen.']],
+  gone:  [['Weg.','Das Zuhause steht noch. Das nächste kommt.'],['Verpasst.','Dann halt noch eine Runde.'],['Weg.','Bestell etwas. Warte.']]
+};
+const TEXT = {de:DE}, COPIES = {en:{COPY:COPY_EN, HOMEWARD:HOMEWARD_EN}, de:{COPY:COPY_DE, HOMEWARD:HOMEWARD_DE}};
+const lang = () => COPIES[cfg.lang] ? cfg.lang : /^(de|gsw)/i.test(navigator.language || '') ? 'de' : 'en';
+const t = (s, ...a) => ((TEXT[lang()] || {})[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const copyOf = k => COPIES[lang()][k];
+// the fixed texts of the page, collected once before anything dynamic is painted
+const fixed = [];
+{ const w = document.createTreeWalker(document.querySelector('.frame').parentNode, NodeFilter.SHOW_TEXT);
+  for (let n; n = w.nextNode();) { const k = n.data.trim();
+    if (/[a-z]{2}/i.test(k) && !n.parentNode.closest('script,[data-lang]') && k !== 'Leave Now') fixed.push([v => { n.data = v; }, n.data, k]); }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) for (const at of ['placeholder', 'aria-label'])
+    if (el.hasAttribute(at)) { const k = el.getAttribute(at); fixed.push([v => el.setAttribute(at, v), k, k]); } }
+function applyLang(){
+  document.documentElement.lang = lang();
+  for (const [set, raw, k] of fixed) set(raw.replace(k, () => t(k)));
+  $('locate').textContent = t('Use my location');
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
+}
+
+// ---------- schedules ----------
+// {id, name, days:[0..6, 0 = Sunday], from:'HH:MM', to:'HH:MM', dest, destName, lines, dir, buf}
+// "Auto" follows the schedule whose window you're in; tapping a chip pins one until reload
+let schedPick = 'auto', effKey = '';
+const toMin = v => { const [h, m] = String(v || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+function inWindow(sc, d){
+  const now = d.getHours() * 60 + d.getMinutes(), a = toMin(sc.from), b = toMin(sc.to), day = d.getDay();
+  if (a === b) return sc.days.includes(day);                                 // all day
+  if (a < b) return sc.days.includes(day) && now >= a && now < b;
+  return (sc.days.includes(day) && now >= a) || (sc.days.includes((day + 6) % 7) && now < b);   // over midnight
+}
+const autoSched = () => (cfg.schedules || []).find(sc => inWindow(sc, new Date())) || null;
+function activeSched(){
+  if (schedPick === 'base') return null;
+  if (schedPick !== 'auto') return (cfg.schedules || []).find(sc => sc.id === schedPick) || null;
+  return autoSched();
+}
+// the settings the Leave tab runs on right now
+function eff(){
+  const sc = activeSched();
+  return sc ? {sid:sc.id, name:sc.name, dest:sc.dest, destName:sc.destName, lines:sc.lines || '', dir:sc.dir || '', buf: sc.buf ?? cfg.buf}
+            : {sid:'base', name:null, dest:cfg.dest, destName:cfg.destName, lines:cfg.lines, dir:cfg.dir, buf:cfg.buf};
+}
+const effSig = E => E.sid + '|' + (E.dest || '');
 
 // ---------- location ----------
 let pos = null, posErr = '', watchId = null, near = [], nearAt = null, away = false, originKey = '';
 const distM = (a, b) => { const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
   const h = Math.sin(dLat/2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon/2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(h)); };
-const walkFor = m => Math.max(1, Math.ceil(m * DETOUR / WALK_M_PER_MIN));
+const pace = () => +cfg.pace || WALK_M_PER_MIN;          // metres per minute
+const walkFor = m => Math.max(1, Math.ceil(m * DETOUR / pace()));
 
 // ---------- walking times ----------
 // real walking routes from where you are (OpenStreetMap, FOSSGIS foot router, max 1 request/s),
@@ -255,21 +479,50 @@ const walkFor = m => Math.max(1, Math.ceil(m * DETOUR / WALK_M_PER_MIN));
 const ROUTER = 'https://routing.openstreetmap.de/routed-foot/table/v1/driving/';
 const walks = new Map();        // stop id → metres on foot from routedAt
 let routedAt = null, routing = false, lastRoute = 0;
+// the home stop: live from where you are when you're home (or looking at it on Timetables), else the set minutes
+const homeLive = () => cfg.autoWalk && pos && (!away || tab === 'board');
+// where a stop is, as far as we know
+function posOf(id){
+  const n = near.find(s => s.id === id && s.lat != null);
+  if (n) return n;
+  if (id === String(cfg.id) && cfg.stop) return cfg.stop;
+  return bpick && String(bpick.id) === id && bpick.lat ? {lat:+bpick.lat, lon:+bpick.lon} : null;
+}
+const straight = id => { const p = pos && posOf(String(id)); return p ? distM(pos, p) : null; };
+// standing at the stop: within 50 m, or a bit more when GPS is vague. No walk, no shoes.
+// (on Leave this only counts when you're not somewhere else, planning from home)
+function atStop(id){
+  if (!pos || (tab === 'main' && away)) return false;
+  const d = straight(id); return d != null && d <= Math.max(50, Math.min(pos.acc || 0, 80));
+}
 function walkMin(id, fallback){
   id = String(id);
-  if (id === String(cfg.id) && !(cfg.autoWalk && pos && !away)) return cfg.walk;
+  if (atStop(id)) return 0;
+  if (id === String(cfg.id) && !homeLive()) return cfg.walk;
   let m = walks.has(id) ? walks.get(id) : null;
-  if (m == null && id === String(cfg.id) && cfg.stop) m = distM(pos, cfg.stop) * DETOUR;
-  if (m == null) return fallback;
-  const w = m / WALK_M_PER_MIN;
-  return id === String(cfg.id) && w > 60 ? cfg.walk : w;
+  if (m == null && id === String(cfg.id) && cfg.stop) { const d = distM(pos, cfg.stop); if (tab !== 'board' || d < FAR) m = d * DETOUR; }
+  // close by, the router's detour to the nearest mapped path is longer than the walk itself
+  const near200 = straight(id); if (m != null && near200 != null && near200 < 200) m = Math.min(m, near200 * DETOUR);
+  if (m == null) return fallback;   // may be null: too far to walk
+  const w = m / pace();
+  return id === String(cfg.id) && w > 60 && tab !== 'board' ? cfg.walk : w;
 }
-const wk = d => walkMin(d.sid, d.walk);
+// Some connections start on foot, from the stop to a bigger station (lead, in minutes). Then it's the walk
+// to that station that counts: straight there if we know the way (plus the time down to the platform), else via the stop.
+const PLATFORM = 3;
+function wk(d){
+  const w = walkMin(d.sid, d.walk);
+  if (!d.lead) return w;
+  const m = d.sid !== String(cfg.id) || homeLive() ? metres(d.bid) : null;
+  return m != null ? Math.min(m / pace() + PLATFORM, w + d.lead) : w + d.lead;
+}
 const metres = id => walks.has(String(id)) ? walks.get(String(id)) : null;
 // "4′ walk · 310 m" (the metres only when they come from a real route)
 function walkLabel(id, fallback){
+  if (atStop(id)) return t('you’re there');
   const m = metres(id), w = walkMin(id, fallback);
-  return `${Math.max(1, Math.ceil(w))}′ walk${m != null && (String(id) !== String(cfg.id) || cfg.autoWalk) ? ' · ' + Math.round(m) + ' m' : ''}`;
+  const live = String(id) !== String(cfg.id) || homeLive();   // home stop: metres only when they set the walk
+  return `${t('{0}′ walk', Math.max(1, Math.ceil(w)))}${m != null && live ? ' · ' + Math.round(m) + ' m' : ''}`;
 }
 let routeTimer = null;
 async function routeWalks(force){
@@ -277,19 +530,24 @@ async function routeWalks(force){
   // stay well under the router's limit; a request that has to wait is retried, not dropped
   const wait = (force ? 1500 : 5000) - (Date.now() - lastRoute);
   if (routing || wait > 0) { clearTimeout(routeTimer); routeTimer = setTimeout(() => routeWalks(true), Math.max(wait, 1500)); return; }
-  const t = near.filter(s => s.lat != null).slice(0, 4);
-  if (cfg.stop && !t.some(s => s.id === String(cfg.id)) && distM(pos, cfg.stop) < 3000)
-    t.push({id:String(cfg.id), lat:cfg.stop.lat, lon:cfg.stop.lon});
-  if (!t.length) return;
+  const to = near.filter(s => s.lat != null).slice(0, 4);
+  if (cfg.stop && !to.some(s => s.id === String(cfg.id)) && distM(pos, cfg.stop) < FAR)
+    to.push({id:String(cfg.id), lat:cfg.stop.lat, lon:cfg.stop.lon});
+  if (bpick && bpick.lat && !to.some(s => s.id === String(bpick.id)) && distM(pos, {lat:+bpick.lat, lon:+bpick.lon}) < FAR)
+    to.push({id:String(bpick.id), lat:+bpick.lat, lon:+bpick.lon});
+  // stations a connection starts from, when that isn't the stop itself
+  for (const d of [...deps, ...hdeps]) if (d.lead && d.bpos && to.length < 9 && !to.some(s => s.id === d.bid) && distM(pos, d.bpos) < FAR)
+    to.push({id:d.bid, ...d.bpos});
+  if (!to.length) return;
   routing = true; lastRoute = Date.now();
   const at = {...pos};
   try {
-    const pts = [at, ...t].map(q => `${(+q.lon).toFixed(6)},${(+q.lat).toFixed(6)}`).join(';');
+    const pts = [at, ...to].map(q => `${(+q.lon).toFixed(6)},${(+q.lat).toFixed(6)}`).join(';');
     const r = await fetch(`${ROUTER}${pts}?sources=0&annotations=distance`);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const row = ((await r.json()).distances || [])[0] || [];
     walks.clear();
-    t.forEach((s, i) => { if (row[i + 1] != null) walks.set(s.id, row[i + 1]); });
+    to.forEach((s, i) => { if (row[i + 1] != null) walks.set(s.id, row[i + 1]); });
     routedAt = at;
   } catch(e) {}
   routing = false; tick();
@@ -306,8 +564,12 @@ function isAway(){
   return distM(pos, cfg.home) - slack > edge && origins().length > 0;
 }
 function checkAway(){
-  const a = isAway(), k = a ? origins().map(s => s.id).join() : '';
-  if (a !== away || (a && k !== originKey)) { away = a; deps = []; loaded = false; lastState = ''; load(); }
+  const was = away, a = isAway(), k = a ? origins().map(s => s.id).join() : '';
+  away = a;
+  if (a && (!was || k !== originKey)) { hdeps = []; hloaded = false; loadHome(); }
+  // the way home is active whenever you're not home: open it when you leave, go back to Leave when you're home
+  if (a !== was) { lastState = '';
+    if (a && tab === 'main') tab = 'home'; else if (!a && tab === 'home') tab = 'main'; }
   paintTabs(); tick();
 }
 function startWatch(){
@@ -315,7 +577,7 @@ function startWatch(){
   watchId = navigator.geolocation.watchPosition(p => {
     pos = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}; posErr = '';
     if (!nearAt || distM(nearAt, pos) > 120) findNear(); else checkAway();
-    if (!routedAt || distM(routedAt, pos) > 30) routeWalks();
+    if (!routedAt || distM(routedAt, pos) > Math.max(30, Math.min(pos.acc || 0, 120))) routeWalks();
   }, e => { posErr = e.code === 1 ? 'blocked' : 'unavailable'; tick(); },
   {enableHighAccuracy:true, maximumAge:30000, timeout:20000});
 }
@@ -337,7 +599,7 @@ async function findNear(){
   } catch(e) {}
   finding = false;
   checkAway(); routeWalks(true);
-  if (tab === 'board') loadBoard();
+  if (tab === 'board' && !bpick) loadBoard();
 }
 // older settings have no home position yet: take the stop's own coordinates
 async function ensureHome(){
@@ -350,7 +612,8 @@ async function ensureHome(){
 }
 
 // ---------- data ----------
-let deps = [], last = 0, err = '', loaded = false, seq = 0;
+let deps = [], last = 0, err = '', loaded = false, seq = 0;          // Leave: departures from the home stop
+let hdeps = [], herr = '', hloaded = false, hseq = 0;                   // Way home: connections back to it
 const parseT = s => s ? Date.parse(s.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) : NaN;
 const TRAIN = ['S','IR','IC','RE','R','EC','ICE','TGV','SN','PE'];
 const lineOf = j => { const n=(j.number||'').trim(), c=(j.category||'').trim();
@@ -360,18 +623,28 @@ const timeOf = st => { const p = parseT(st.prognosis && st.prognosis.departure);
 const KIND = c => /^(T|NFT|TRAM)$/i.test(c) ? 'Tram' : /^(B|BUS|NFB|KB|EV|NB|TX|BN)$/i.test(c) ? 'Bus'
   : /^(BAT|BAV|FAE)$/i.test(c) ? 'Boat' : /^(FUN|PB|GB|SL|ASC|CC)$/i.test(c) ? 'Cable' : /^M$/i.test(c) ? 'Metro' : 'Train';
 
+const platOf = st => (st.prognosis && st.prognosis.platform) || st.platform || '';
+const arrOf = st => { const p = parseT(st.prognosis && st.prognosis.arrival);
+  return !isNaN(p) ? p : st.arrivalTimestamp ? st.arrivalTimestamp*1000 + (st.delay||0)*60000 : parseT(st.arrival); };
+// a walk in a connection, in minutes (the API gives seconds, or only the two times)
+const footMin = s => { const d = s.walk && typeof s.walk === 'object' ? s.walk.duration : s.walk;
+  return d > 0 ? Math.ceil(d / 60) : Math.max(0, Math.round(((s.arrival.arrivalTimestamp || 0) - (s.departure.departureTimestamp || s.arrival.arrivalTimestamp || 0)) / 60)); };
 async function connections(from, to, walk, limit, fromName, toName){
   const r = await fetch(`${API}connections?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=${limit}`);
   if (!r.ok) throw new Error('HTTP '+r.status);
   const d = await r.json();
   return (d.connections||[]).map(c => {
-    const sec = (c.sections||[]).find(s => s.journey) || {};
-    const j = sec.journey || {};
-    const dep = sec.departure || c.from;
-    const t = timeOf(dep);
-    return {line: lineOf(j), to: j.to || toName, t, delay: Math.round((t - dep.departureTimestamp*1000)/60000),
-      arr: parseT(c.to && (c.to.prognosis && c.to.prognosis.arrival || c.to.arrival)), plat: dep.platform||'',
-      changes: (c.transfers||0), walk, sid: String(from), from: fromName};
+    const S = c.sections || [], first = S.findIndex(s => s.journey);
+    if (first < 0) return {t:NaN};                       // on foot all the way: nothing to catch
+    const sec = S[first], j = sec.journey, dep = sec.departure, t = timeOf(dep);
+    const lead = S.slice(0, first).reduce((n, s) => n + footMin(s), 0), co = coordOf(dep.station || {});
+    return {line: lineOf(j), cat: (j.category||'').trim(), to: j.to || toName, t, delay: Math.round((t - dep.departureTimestamp*1000)/60000),
+      arr: arrOf(c.to || {}), goal: coordOf((c.to || {}).station || {}), plat: platOf(dep), changes: (c.transfers||0), walk, sid: String(from),
+      lead, bid: String((dep.station || {}).id || ''), bpos: co.lat != null ? co : null, from: lead ? dep.station.name : fromName,
+      legs: S.slice(first).map(s => s.journey
+        ? {line: lineOf(s.journey), cat: (s.journey.category||'').trim(), dir: s.journey.to || '', a: s.departure.station.name, b: s.arrival.station.name,
+           t0: timeOf(s.departure), d0: s.departure.departureTimestamp * 1000, t1: arrOf(s.arrival), p0: platOf(s.departure), p1: platOf(s.arrival)}
+        : {foot: footMin(s), b: s.arrival.station.name})};
   }).filter(x => !isNaN(x.t));
 }
 async function stationboard(id, walk, limit){
@@ -380,50 +653,64 @@ async function stationboard(id, walk, limit){
   const d = await r.json();
   return (d.stationboard||[]).map(j => { const t = timeOf(j.stop);
     return {line: lineOf(j), cat: (j.category||'').trim(), to: j.to||'', t,
-      delay: Math.round((t - j.stop.departureTimestamp*1000)/60000), plat: j.stop.platform||'', walk, sid: String(id)}; });
+      delay: Math.round((t - j.stop.departureTimestamp*1000)/60000), plat: platOf(j.stop), walk, sid: String(id),
+      stops: (j.passList||[]).slice(1).map(p => ({b: p.station && p.station.name, t1: arrOf(p)})).filter(p => p.b && !isNaN(p.t1))}; });
 }
 
 async function load(){
   if (!cfg.id) return;
   const my = ++seq;
   try {
-    let out;
-    if (away) {
-      // the way home: connections from the nearest stops to your home stop
-      const o = origins(); originKey = o.map(s => s.id).join();
-      const res = await Promise.allSettled(o.map(s => connections(s.id, cfg.id, s.walk, 4, s.name, cfg.name)));
-      out = res.filter(x => x.status === 'fulfilled').flatMap(x => x.value);
-      if (!out.length && res.some(x => x.status === 'rejected')) throw res.find(x => x.status === 'rejected').reason;
-    } else if (cfg.dest) {
+    let out; const E = eff(); effKey = effSig(E);
+    if (E.dest) {
       // Destination mode: only departures that actually get you there
-      out = await connections(cfg.id, cfg.dest, cfg.walk, 6, cfg.name, cfg.destName);
+      out = await connections(cfg.id, E.dest, cfg.walk, 6, cfg.name, E.destName);
     } else {
       out = await stationboard(cfg.id, cfg.walk, 30);
     }
     if (my !== seq) return;
-    deps = out; err = '';
+    deps = out; err = ''; if (out.some(d => d.lead && !walks.has(d.bid))) routeWalks();
   } catch(e) { if (my !== seq) return; err = e.message || 'network'; }
   loaded = true; last = Date.now(); tick();
+  if (away) loadHome();
   if (tab === 'board') loadBoard();
+}
+// the way home: connections from the nearest stops to your home stop
+async function loadHome(){
+  if (!cfg.id || !away) return;
+  const my = ++hseq, o = origins(); originKey = o.map(s => s.id).join();
+  try {
+    const res = await Promise.allSettled(o.map(s => connections(s.id, cfg.id, s.walk, 4, s.name, cfg.name)));
+    const out = res.filter(x => x.status === 'fulfilled').flatMap(x => x.value);
+    if (!out.length && res.some(x => x.status === 'rejected')) throw res.find(x => x.status === 'rejected').reason;
+    if (my !== hseq) return;
+    hdeps = out; herr = ''; if (out.some(d => d.lead && !walks.has(d.bid))) routeWalks();
+  } catch(e) { if (my !== hseq) return; herr = e.message || 'network'; }
+  hloaded = true; tick();
 }
 
 // sort by departure; on the way home by arrival, so the fastest way home wins
-const key = d => away && d.arr ? d.arr : d.t;
+const key = d => tab === 'home' && d.arr ? d.arr : d.t;
 function list(){
-  if (away) return deps.slice().sort((a,b) => key(a) - key(b) || a.t - b.t);
-  const want = cfg.dest ? [] : cfg.lines.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
-  const dir = cfg.dest ? '' : cfg.dir.trim().toLowerCase();
+  if (tab === 'home') return hdeps.slice().sort((a,b) => key(a) - key(b) || a.t - b.t);
+  const E = eff();
+  const want = E.dest ? [] : E.lines.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const dir = E.dest ? '' : E.dir.trim().toLowerCase();
   return deps.filter(d => (!want.length || want.includes(d.line.toLowerCase())) && (!dir || d.to.toLowerCase().includes(dir)))
              .sort((a,b) => a.t - b.t);
 }
 
 // ---------- Nearby tab data ----------
-let board = [], boardAt = 0, bseq = 0;
+let board = [], boardAt = 0, bseq = 0, bpick = null;   // bpick: a searched stop instead of the ones around you
 async function loadBoard(){
   if (!cfg.id) return;
-  const st = pos && near.length ? near.slice(0, 3) : [{id:String(cfg.id), name:cfg.name, walk:cfg.walk, dist:null}];
+  let st;
+  if (bpick) {
+    const at = bpick.lat ? {lat:+bpick.lat, lon:+bpick.lon} : null, dist = pos && at ? distM(pos, at) : null;
+    st = [{id:String(bpick.id), name:bpick.name, dist, walk: dist != null && dist < FAR ? walkFor(dist) : null}];
+  } else st = pos && near.length ? near.slice(0, 3) : [{id:String(cfg.id), name:cfg.name, walk:cfg.walk, dist:null}];
   const my = ++bseq;
-  const res = await Promise.allSettled(st.map(s => stationboard(s.id, s.walk, 40)));
+  const res = await Promise.allSettled(st.map(s => stationboard(s.id, s.walk, bpick ? 60 : 40)));
   if (my !== bseq) return;
   board = st.map((s, i) => ({...s, deps: res[i].status === 'fulfilled' ? res[i].value : null}));
   boardAt = Date.now(); tick();
@@ -433,8 +720,8 @@ async function loadBoard(){
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hm = t => new Date(t).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
 // three speeds: walking (with shoe buffer, only when leaving home), running (jog, ×1.7), full sprint (×3)
-const bufMin = () => away ? 0 : cfg.buf;
-const walkMs = d => (wk(d) + bufMin()) * 60000;
+const bufMin = () => tab === 'home' ? 0 : tab === 'board' ? (away ? 0 : cfg.buf) : eff().buf;
+const walkMs = d => (wk(d) + (atStop(d.sid) ? 0 : bufMin())) * 60000;
 const runMs = d => wk(d) / JOG * 60000;
 const boltMs = d => wk(d) / BOLT * 60000;
 const mins = ms => Math.max(0, Math.floor(ms / 60000));
@@ -443,12 +730,6 @@ let lastState = '', rot = 45, lastTurn = Date.now(), tab = 'main';
 let clockAt = null, clockCs = false;     // when the main clock hits zero, and whether it shows hundredths
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-// countdown text for the Nearby rows: m:ss, or m:ss.cc when it's urgent
-function fmt(ms, cs){
-  ms = Math.max(0, ms); const s = Math.floor(ms/1000), m = Math.floor(s/60);
-  if (m >= 100) return Math.floor(m/60) + 'h' + String(m % 60).padStart(2, '0');
-  return m + ':' + String(s % 60).padStart(2, '0') + (cs ? '.' + String(Math.floor(ms/10) % 100).padStart(2, '0') : '');
-}
 function setClock(ms, cs){
   if (ms == null) { $('mm').textContent = '–'; $('ss').textContent = '––'; $('csw').hidden = true; return; }
   ms = Math.max(0, ms);
@@ -486,8 +767,9 @@ const startAt = (d, st) => d.t - (st === 'run' ? runMs(d) : st === 'bolt' ? bolt
 
 function paintTabs(){
   $('tabs').hidden = !cfg.id;
-  $('tMain').textContent = away ? 'Way home' : 'Leave';
-  $('tMain').setAttribute('aria-selected', tab === 'main'); $('tBoard').setAttribute('aria-selected', tab === 'board');
+  $('tMain').setAttribute('aria-selected', tab === 'main'); $('tHome').setAttribute('aria-selected', tab === 'home');
+  $('tBoard').setAttribute('aria-selected', tab === 'board');
+  $('tHome').dataset.live = away;                 // a small diamond: the way home is active
   $('frame').dataset.tab = tab;
 }
 function setTab(t){
@@ -497,19 +779,47 @@ function setTab(t){
 }
 
 function tick(){
+  delete $('frame').dataset.idle;
   if (!cfg.id) { setState('setup'); $('info').hidden = true; clockAt = null; return; }
   if (tab === 'board') return renderBoard(Date.now());
-  const o = origins()[0];
-  $('where').innerHTML = away
-    ? `${esc(o ? o.name : '')} <span>· home to ${esc(cfg.name)}</span>`
-    : `${esc(cfg.name)} <span>· ${walkLabel(cfg.id, cfg.walk)}${cfg.dest ? ' · to ' + esc(cfg.destName) : ''}</span>`;
+  if (tab === 'home' && !away) return renderAtHome();
+  renderCountdown(tab === 'home');
+  if ($('trip').open) paintTrip();
+}
+
+// the Way home tab while you're home (or we can't tell where you are)
+function renderAtHome(){
+  setState('home'); clockAt = null; $('frame').dataset.idle = '';
+  $('where').innerHTML = `${t('Way home')} <span>· ${t('to {0}', esc(cfg.name))}</span>`;
+  const exact = cfg.home && cfg.home.src === 'here';
+  if (!cfg.track) setMood(t('Way home needs your location.'), t('Turn on “Use my location” in Set.'));
+  else if (posErr === 'blocked') setMood(t('Location blocked.'), t('Allow it for this page, then I’ll find the way home.'));
+  else if (!pos || !near.length) setMood(t('Finding you.'), t('One moment.'));
+  else setMood(t('You’re home.'), t('Nothing to catch. Put the kettle on.'));
+  const info = $('info'); info.hidden = false; infoHtml = ''; tripFocus = null; info.removeAttribute('data-more');
+  info.innerHTML = `<div class="meta wrap"><b>${t('Home:')}</b> ${exact ? t('this exact spot') : t('around {0}', esc(cfg.name))}`
+    + `. ${t('When you’re out, this tab takes over and shows the fastest way back.')}</div>`
+    + (pos && !exact && !away ? `<div class="alt"><button type="button" class="btn" id="setHomeHere">${t('Set home to exactly here')}</button></div>` : '');
+  const b = $('setHomeHere');
+  if (b) b.onclick = () => { cfg.home = {lat:pos.lat, lon:pos.lon, acc:pos.acc, src:'here'}; save(); checkAway(); };
+}
+
+// Leave (homeward = false) and Way home (true): the big countdown
+function renderCountdown(homeward){
+  const o = origins()[0], E = eff();
+  // a schedule window opened or closed: fetch for the new settings
+  if (!homeward && effSig(E) !== effKey) { effKey = effSig(E); deps = []; loaded = false; load(); }
+  if (!homeward) paintSchedChips();
+  $('where').innerHTML = homeward
+    ? `${esc(o ? o.name : '')} <span>· ${t('home to {0}', esc(cfg.name))}</span>`
+    : `${esc(cfg.name)} <span>· ${walkLabel(cfg.id, cfg.walk)}${E.dest ? ' · ' + t('to {0}', esc(E.destName)) : ''}</span>`;
   const now = Date.now(), L = list(), info = $('info');
 
   if (!L.length) {
     setState('gone'); turn('gone'); clockAt = null;
-    if (!loaded) setMood('Loading.', away ? 'Looking for the way home.' : 'Asking the timetable.');
-    else if (err) setMood('No signal.', `The timetable didn’t answer (${err}). Retrying.`);
-    else setMood('Nothing.', away ? 'No connections home right now. Taxi?' : cfg.dest ? 'No connections there right now.' : 'No departures match your filter.');
+    if (!(homeward ? hloaded : loaded)) setMood(t('Loading.'), homeward ? t('Looking for the way home.') : t('Asking the timetable.'));
+    else if (homeward ? herr : err) setMood(t('No signal.'), t('The timetable didn’t answer ({0}). Retrying.', homeward ? herr : err));
+    else setMood(t('Nothing.'), t(homeward ? 'No connections home right now. Taxi?' : E.dest ? 'No connections there right now.' : 'No departures match your filter.'));
     setClock(null); info.hidden = true; return;
   }
 
@@ -533,10 +843,10 @@ function tick(){
   const sp = state === 'run' || state === 'bolt' || state === 'light' ? state : 'walk';
   const left = focus ? startAt(focus, sp) - now : 0;
   const nextAny = L.find(d => d.t > now);
-  const copy = (away && HOMEWARD[state]) || COPY[state];
+  const copy = (homeward && copyOf('HOMEWARD')[state]) || copyOf('COPY')[state];
   let [head, aside] = copy[Math.floor((focus ? focus.t : now) / 60000) % copy.length];
-  if (state === 'go' && left < 60000) [head, aside] = ['Still fine.', 'It is not. Go.'];   // the minute has come
-  if (state === 'gone' && nextAny) aside = `Next one leaves at ${hm(nextAny.t)}.`;
+  if (state === 'go' && left < 60000) [head, aside] = [t('Still fine.'), t('It is not. Go.')];   // the minute has come
+  if (state === 'gone' && nextAny) aside = t('Next one leaves at {0}.', hm(nextAny.t));
   setMood(head, aside);
 
   // hurry or run: the clock gets hundredths, painted every frame
@@ -548,38 +858,159 @@ function tick(){
     h += `<div class="conn"><span class="ln">${esc(focus.line)}</span><span class="to">→ ${esc(focus.to)}</span>
       <span class="tm">${hm(focus.t)}${focus.delay > 0 ? ` +${focus.delay}` : ''}</span></div>`;
     const lead = state === 'light'
-      ? `Needs a ${Math.max(1, Math.ceil((boltMs(focus) - (focus.t - now)) / 60000))}′ delay`
-      : `${state === 'run' ? 'Run at' : state === 'bolt' ? 'Sprint at' : 'Leave at'} ${hm(startAt(focus, sp))}`;
+      ? t('Needs a {0}′ delay', Math.max(1, Math.ceil((boltMs(focus) - (focus.t - now)) / 60000)))
+      : t(state === 'run' ? 'Run at {0}' : state === 'bolt' ? 'Sprint at {0}' : 'Leave at {0}', hm(startAt(focus, sp)));
     const bits = [`<b>${lead}</b>`];
-    if (away && focus.from) bits.push(`from ${esc(focus.from)}, ${walkLabel(focus.sid, focus.walk)}`);
-    if (focus.plat) bits.push('Pl. ' + esc(focus.plat));
-    if (focus.arr) bits.push(away ? 'home ' + hm(focus.arr + cfg.walk * 60000) : 'arrive ' + hm(focus.arr));
-    if (focus.changes) bits.push(focus.changes + (focus.changes > 1 ? ' changes' : ' change'));
+    if ((homeward || focus.lead) && focus.from) bits.push(t('from {0}, {1}', esc(focus.from), focus.lead ? t('{0}′ walk', Math.ceil(wk(focus))) : walkLabel(focus.sid, focus.walk)));
+    if (focus.plat) bits.push(t('Pl. {0}', esc(focus.plat)));
+    if (focus.arr) bits.push(homeward ? t('home {0}', hm(focus.arr + cfg.walk * 60000)) : t('arrive {0}', hm(focus.arr)));
+    if (focus.changes) bits.push(t(focus.changes > 1 ? '{0} changes' : '{0} change', focus.changes));
     const rest = walkable.filter(d => d !== focus).slice(0, 2);
-    if (rest.length && sp === 'walk') bits.push('then ' + rest.map(d => `${esc(d.line)} in ${mins(startAt(d, 'walk') - now)}′`).join(', '));
-    if (err) bits.push('offline');
+    if (rest.length && sp === 'walk') bits.push(t('then {0}', rest.map(d => `${esc(d.line)} in ${mins(startAt(d, 'walk') - now)}′`).join(', ')));
+    if (homeward ? herr : err) bits.push(t('offline'));
     h += `<div class="meta">${bits.join(' · ')}</div>`;
   }
   // the other option, in one line
   if (sp === 'walk' && urgent && uSpeed !== 'light' && main)
-    h += `<div class="alt">Or ${uSpeed === 'bolt' ? 'full sprint' : 'run'} for the ${esc(urgent.line)} at ${hm(urgent.t)}.</div>`;
+    h += `<div class="alt">${t(uSpeed === 'bolt' ? 'Or full sprint for the {0} at {1}.' : 'Or run for the {0} at {1}.', esc(urgent.line), hm(urgent.t))}${cost(main, urgent) ? ' ' + t('There {0}′ earlier.', cost(main, urgent)) : ''}</div>`;
   else if (sp !== 'walk' && main)
-    h += `<div class="alt">Or walk: ${esc(main.line)} at ${hm(main.t)}, leave in ${mins(startAt(main, 'walk') - now)}′.</div>`;
-  info.hidden = !h; info.innerHTML = h;
+    h += `<div class="alt">${t('Or walk: {0} at {1}, leave in {2}′.', esc(main.line), hm(main.t), mins(startAt(main, 'walk') - now))}${focus && cost(main, focus) ? ' ' + t('There {0}′ later.', cost(main, focus)) : ''}</div>`;
+  const onf = footLine(focus || main); if (onf) h += `<div class="meta wrap">${onf}</div>`;
+  const more = focus && (focus.legs || focus.stops && focus.stops.length);
+  if (more) h += `<button type="button" class="more" aria-haspopup="dialog">${t(focus.changes ? 'Changes and times' : 'Stops and times')}</button>`;
+  tripFocus = more ? focus : null; info.toggleAttribute('data-more', !!more);
+  info.hidden = !h; if (h !== infoHtml) { infoHtml = h; info.innerHTML = h; }
 }
 
-// Nearby: for every line and direction only the next one you can still catch, with its own countdown
+// ---------- the cost of walking ----------
+// on foot all the way instead of riding: from where you are (or from home) to the destination, compared with the connection
+const WALK_MAX = 120;            // minutes; longer than that nobody is asking
+let onFoot = null, footBusy = false, footTry = 0;      // {a, b, m}: from, to, metres
+function footWay(d){
+  const home = tab === 'home', a = home ? pos : pos && !away ? pos : cfg.home || cfg.stop;
+  const b = home ? cfg.home || cfg.stop : d.goal && d.goal.lat != null ? {lat:+d.goal.lat, lon:+d.goal.lon} : null;
+  if (!a || !b) return null;
+  const line = distM(a, b);
+  if (line * DETOUR / pace() > WALK_MAX) return null;
+  const hit = onFoot && distM(onFoot.a, a) < 80 && distM(onFoot.b, b) < 80 ? onFoot : null;
+  if (!hit) routeFoot({lat:a.lat, lon:a.lon}, b);
+  return {min: (hit ? hit.m : line * DETOUR) / pace(), about: !hit};
+}
+async function routeFoot(a, b){
+  if (footBusy || routing || Date.now() - lastRoute < 1500 || Date.now() < footTry) return;     // tried again on the next tick
+  footBusy = true; lastRoute = Date.now(); footTry = Date.now() + 15000;
+  try {
+    const q = [a, b].map(p => `${(+p.lon).toFixed(6)},${(+p.lat).toFixed(6)}`).join(';');
+    const res = await fetch(`${ROUTER}${q}?sources=0&annotations=distance`);
+    const m = res.ok ? (((await res.json()).distances || [])[0] || [])[1] : null;
+    if (m != null) { onFoot = {a, b, m}; footTry = 0; }
+  } catch(e) {}
+  footBusy = false; tick();
+}
+// "On foot all the way: 34′, there at 23:40, 12′ later."
+function footLine(d){
+  if (!d || !d.arr) return '';
+  const w = footWay(d); if (!w || w.min > WALK_MAX) return '';
+  const home = tab === 'home', buf = home || atStop(cfg.id) ? 0 : bufMin();
+  const there = Date.now() + (w.min + buf) * 60000, diff = Math.floor(there / 60000) - Math.floor((d.arr + (home ? cfg.walk * 60000 : 0)) / 60000);   // whole minutes, to match the times shown
+  return t('On foot all the way: {0}{1}′, there at {2}', w.about ? '~' : '', Math.ceil(w.min), hm(there)) + ', '
+    + (diff > 0 ? t('{0}′ later.', diff) : diff < 0 ? t('{0}′ earlier. Walk.', -diff) : t('just as fast.'));
+}
+// how much later the walkable one gets you there than the one you'd have to run for
+const cost = (slow, fast) => { const n = slow.arr && fast.arr ? Math.floor(slow.arr / 60000) - Math.floor(fast.arr / 60000) : 0; return n > 0 ? n : 0; };
+
+// ---------- the connection, unfolded ----------
+let infoHtml = '', tripFocus = null, tripOpen = '', tripHtml = '';
+const tripKey = d => [d.sid, d.line, d.to, Math.round((d.t - d.delay * 60000) / 60000), d.changes].join('|');
+const late = (t1, plan) => { const n = Math.round((t1 - plan) / 60000); return n > 0 ? ` <small>+${n}</small>` : ''; };
+function tripLegs(d){
+  const now = Date.now(), home = tab === 'home', w = Math.ceil(wk(d)), li = [];
+  const at = (tm, txt, pl, plan) => `<li><time>${hm(tm)}${plan ? late(tm, plan) : ''}</time><b>${txt}</b><span class="pl">${pl ? t('Pl. {0}', esc(pl)) : ''}</span></li>`;
+  const start = startAt(d, 'walk'), first = d.from || cfg.name;
+  if (w > 0) li.push(`<li><time>${hm(Math.max(start, now))}</time><b>${t('Leave')}</b></li>`, `<li class="foot">${t('Walk {0} min to {1}', w, esc(first))}</li>`);
+  if (!d.legs) {       // no destination: where the line goes
+    li.push(at(d.t, esc(first), d.plat, d.t - d.delay * 60000), `<li><span class="ride"><b>${esc(d.line)}</b>${t('towards {0}', esc(d.to))}</span></li>`);
+    for (const p of d.stops) li.push(`<li class="stop"><time>${hm(p.t1)}</time><span>${esc(p.b)}</span></li>`);
+    return li.join('');
+  }
+  let prev = null, foot = 0, footTo = '';
+  for (const l of d.legs) {
+    if (l.foot != null) { foot += l.foot; footTo = l.b; continue; }
+    if (prev) {        // the change: from arrival to the next departure, both with delays
+      const gap = Math.floor((l.t0 - prev.t1) / 60000), spare = gap - foot, x = spare < 0 ? 'gone' : spare < (foot ? 1 : 3) ? 'tight' : '';
+      li.push(`<li class="chg" data-w="${x}">${foot ? t('Change: {0} min, {1} of them walking', Math.max(0, gap), foot) : t('Change: {0} min', Math.max(0, gap))}${x === 'tight' ? ' · ' + t('tight') : x ? '. ' + t('You’ll probably miss this one.') : ''}</li>`);
+    }
+    li.push(at(l.t0, esc(l.a), l.p0, l.d0), `<li><span class="ride"><b>${esc(l.line)}</b>${t('towards {0}', esc(l.dir))} · ${t('{0} min', Math.round((l.t1 - l.t0) / 60000))}</span></li>`, at(l.t1, esc(l.b), l.p1));
+    prev = l; foot = 0;
+  }
+  if (foot) li.push(`<li class="foot">${t('Walk {0} min to {1}', foot, esc(footTo))}</li>`, at(d.arr, esc(footTo)));
+  if (home) li.push(`<li class="foot">${t('Walk {0} min home', cfg.walk)}</li>`, `<li><time>${hm(d.arr + cfg.walk * 60000)}</time><b>${t('at home')}</b></li>`);
+  return li.join('');
+}
+function paintTrip(){
+  const now = Date.now();
+  const L = list().filter(d => speedFor(d, now) !== 'gone' && (speedFor(d, now) !== 'light' || tripKey(d) === tripOpen)).slice(0, 5);
+  let h = L.map(d => { const k = tripKey(d), on = k === tripOpen, end = d.arr ? d.arr : null;
+    return `<div class="tc"><button type="button" class="th" data-k="${esc(k)}" aria-expanded="${on}"><b>${hm(d.t)}${end ? ' → ' + hm(end) : ' → ' + esc(d.to)}</b><i>${on ? '−' : '+'}</i>`
+      + `<span>${d.legs ? d.legs.filter(l => l.line).map(l => esc(l.line)).join(' → ') + ' · ' + (d.changes ? t(d.changes > 1 ? '{0} changes' : '{0} change', d.changes) : t('direct')) + ' · ' + t('{0} min', Math.round((end - d.t) / 60000)) : esc(d.line)}</span></button>`
+      + (on ? `<ol class="legs">${tripLegs(d)}</ol>` : '') + '</div>'; }).join('') || `<p class="bnote">${t('Gone by now.')}</p>`;
+  const onf = L.length ? footLine(L.find(d => tripKey(d) === tripOpen) || L[0]) : ''; if (onf) h += `<p class="bnote">${onf}</p>`;
+  if (h === tripHtml) return;
+  tripHtml = h; const f = document.activeElement, fk = f && f.dataset ? f.dataset.k : null;
+  $('tripL').innerHTML = h;
+  if (fk) { const b = [...$('tripL').querySelectorAll('.th')].find(x => x.dataset.k === fk); if (b) b.focus({preventScroll:true}); }
+}
+$('info').onclick = e => { if (!tripFocus || e.target.closest('#setHomeHere')) return;
+  tripOpen = tripKey(tripFocus); tripHtml = ''; paintTrip();
+  try { $('trip').showModal(); } catch(x) { $('trip').setAttribute('open', ''); } $('trip').scrollTop = 0; };
+$('tripL').onclick = e => { const b = e.target.closest('.th'); if (!b) return;
+  tripOpen = tripOpen === b.dataset.k ? '' : b.dataset.k; paintTrip(); };
+$('tripClose').onclick = () => $('trip').close();
+$('trip').onclick = e => { if (e.target === $('trip')) $('trip').close(); };     // tap outside
+
+// chips are only rebuilt when they change, so a tap never lands on a replaced button
+let lchipsHtml = '', bchipsHtml = '';
+function paintSchedChips(){
+  const list = cfg.schedules || [], auto = autoSched();
+  const chip = (k, label, on, live) => `<button type="button" data-k="${esc(k)}" aria-pressed="${on}"${live ? ' data-on="true"' : ''}>${esc(label)}</button>`;
+  const h = !list.length ? chip('new', t('+ Schedule'), false)
+    : chip('auto', 'Auto' + (auto ? ': ' + auto.name : ''), schedPick === 'auto') + chip('base', t('Default'), schedPick === 'base')
+      + list.map(sc => chip(sc.id, sc.name, schedPick === sc.id, schedPick === 'auto' && auto && auto.id === sc.id)).join('')
+      + chip('new', '+', false);
+  $('lchips').hidden = false;
+  if (h !== lchipsHtml) { lchipsHtml = h; $('lchips').innerHTML = h; }
+}
+function paintPlaceChips(){
+  const k = !bpick ? 'near' : String(bpick.id) === String(cfg.id) ? 'home' : String(bpick.id);
+  const chip = (key, label) => `<button type="button" data-k="${esc(key)}" aria-pressed="${k === key}">${esc(label)}</button>`;
+  const short = n => String(n).replace(/^[^,]+,\s*/, '');      // "Zürich, Kalkbreite" → "Kalkbreite"
+  // favourites first, then the last searched stops that aren't favourites
+  let h = chip('near', t('Around me')) + chip('home', t('Home'));
+  const favs = cfg.favs.filter(r => String(r.id) !== String(cfg.id));
+  h += favs.map(r => chip(String(r.id), '★ ' + short(r.name))).join('');
+  const rec = (cfg.recent || []).filter(r => String(r.id) !== String(cfg.id) && !isFav(r.id));
+  if (bpick && k !== 'home' && !isFav(k) && !rec.some(r => String(r.id) === k)) rec.unshift(bpick);
+  h += rec.map(r => chip(String(r.id), short(r.name))).join('');
+  if (h !== bchipsHtml) { bchipsHtml = h; $('bchips').innerHTML = h; }
+}
+
+// Timetables: for every line and direction only the next one you can still catch, with its own countdown
 function renderBoard(now){
   setState('board'); clockAt = null;
   const here = pos && near.length;
-  $('where').innerHTML = here ? `Around you <span>· ${board.length || near.slice(0, 3).length} stops</span>` : `Your stop <span>· ${walkLabel(cfg.id, cfg.walk)}</span>`;
+  paintPlaceChips();
+  $('where').innerHTML = bpick ? `${esc(bpick.name)} <span>· ${t(String(bpick.id) === String(cfg.id) ? 'home stop' : isFav(bpick.id) ? 'favourite' : 'picked')}</span>`
+    : here ? `${t('Around you')} <span>· ${t('{0} stops', board.length || near.slice(0, 3).length)}</span>` : `${t('Your stop')} <span>· ${walkLabel(cfg.id, cfg.walk)}</span>`;
   let h = '';
-  if (!here) h += `<p class="bnote">${!cfg.track ? 'Location is off in Setup, so this is your home stop.'
-    : posErr === 'blocked' ? 'Location blocked, so this is your home stop.' : 'Finding you. Meanwhile, your home stop.'}</p>`;
-  if (!board.length) { $('board').innerHTML = h + `<p class="bnote">Asking the timetable.</p>`; return; }
+  if (!here && !bpick) h += `<p class="bnote">${t(!cfg.track ? 'Location is off in Setup, so this is your home stop.'
+    : posErr === 'blocked' ? 'Location blocked, so this is your home stop.' : 'Finding you. Meanwhile, your home stop.')}</p>`;
+  if (!board.length) { paintBoard(h + `<p class="bnote">${t('Asking the timetable.')}</p>`); return; }
   for (const s of board) {
-    h += `<h3 class="bst"><b>${esc(s.name)}</b><span>${metres(s.id) != null || s.dist == null ? walkLabel(s.id, s.walk) : walkLabel(s.id, s.walk) + ' · ~' + Math.round(s.dist * DETOUR) + ' m'}</span></h3>`;
-    if (!s.deps) { h += `<p class="bnote">The timetable didn’t answer. Retrying.</p>`; continue; }
+    const far = s.walk == null && metres(s.id) == null;   // a searched stop too far to walk: plain departures
+    const km = s.dist != null ? (s.dist >= 1000 ? (s.dist / 1000).toFixed(1) + ' km' : Math.round(s.dist) + ' m') : '';
+    h += `<h3 class="bst"><b>${esc(s.name)}</b><span>${far ? (km ? t('{0} away', km) : t('departures'))
+      : metres(s.id) != null || s.dist == null ? walkLabel(s.id, s.walk) : walkLabel(s.id, s.walk) + ' · ~' + Math.round(s.dist * DETOUR) + ' m'}</span>${String(s.id) === String(cfg.id) ? '' : starBtn(s)}</h3>`;
+    if (!s.deps) { h += `<p class="bnote">${t('The timetable didn’t answer. Retrying.')}</p>`; continue; }
     const groups = new Map();
     for (const d of s.deps.slice().sort((a, b) => a.t - b.t)) {
       const k = d.line + '|' + d.to;
@@ -588,33 +1019,51 @@ function renderBoard(now){
     }
     const rows = [];
     for (const g of groups.values()) {
-      const i = g.findIndex(d => ['walk', 'run', 'bolt'].includes(speedFor(d, now)));
-      if (i >= 0) rows.push({d: g[i], next: g.slice(i + 1).find(x => speedFor(x, now) === 'walk')});
+      const i = g.findIndex(d => far ? d.t > now : ['walk', 'run'].includes(speedFor(d, now)));
+      if (i >= 0) rows.push({d: g[i], next: far ? g[i + 1] : g.slice(i + 1).find(x => speedFor(x, now) === 'walk')});
     }
     rows.sort((a, b) => a.d.t - b.d.t);
-    if (!rows.length) h += `<p class="bnote">Nothing you can still catch here.</p>`;
-    for (const {d, next} of rows.slice(0, 10)) {
-      const sp = speedFor(d, now), start = startAt(d, sp), left = start - now;
-      const lvl = sp === 'run' ? 'run' : sp === 'bolt' ? 'bolt' : left < 120000 ? 'go' : left < 300000 ? 'shoes' : '';
-      const cs = lvl === 'go' || lvl === 'run' || lvl === 'bolt';
+    if (!rows.length) h += `<p class="bnote">${t('Nothing you can still catch here.')}</p>`;
+    for (const {d, next} of rows.slice(0, bpick ? 16 : 10)) {
+      // calm on purpose: minutes to departure, and one quiet word on when to go
+      const left = Math.floor((startAt(d, 'walk') - now) / 60000), there = far || atStop(s.id);
+      const word = there ? '' : speedFor(d, now) === 'run' ? t('tight') : left < 1 ? t('go now') : t('leave in {0}′', left);
+      const dm = Math.floor((d.t - now) / 60000), dt = dm < 1 ? t('now') : dm < 100 ? dm + '′' : hm(d.t);
       const meta = [hm(d.t) + (d.delay > 0 ? ' +' + d.delay : '')];
-      if (d.plat) meta.push('Pl. ' + esc(d.plat));
-      if (next) meta.push('then ' + hm(next.t));
-      h += `<div class="row" data-l="${lvl}"><span class="bl"><b>${esc(d.line)}</b><i>${KIND(d.cat)}</i></span>`
+      if (d.plat) meta.push(t('Pl. {0}', esc(d.plat)));
+      if (next) meta.push(t('then {0}', hm(next.t)));
+      h += `<div class="row"><span class="bl"><b>${esc(d.line)}</b><i>${t(KIND(d.cat))}</i></span>`
         + `<span class="bto"><b>→ ${esc(d.to)}</b><span>${meta.join(' · ')}</span></span>`
-        + `<span class="bcd"><b data-start="${start}"${cs ? ' data-cs' : ''}>${fmt(left, cs)}</b>`
-        + `<i>${sp === 'run' ? 'run' : sp === 'bolt' ? 'sprint' : left < 60000 ? 'go now' : 'leave in'}</i></span></div>`;
+        + `<span class="bcd"><b>${dt}</b>${word ? `<i>${word}</i>` : ''}</span></div>`;
     }
   }
-  $('board').innerHTML = h;
+  paintBoard(h);
 }
+// the list is rebuilt every second: not while a finger is on it, and the star keeps the keyboard focus
+let held = false;
+function paintBoard(h){
+  if (held) return;
+  const f = document.activeElement, fid = f && f.dataset ? f.dataset.fav : null;
+  $('blist').innerHTML = h;
+  if (fid) { const b = [...$('blist').querySelectorAll('[data-fav]')].find(x => x.dataset.fav === fid); if (b) b.focus({preventScroll:true}); }
+}
+$('blist').addEventListener('pointerdown', e => { held = !!e.target.closest('[data-fav]'); });
+for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { setTimeout(() => { held = false; }, 60); });
+
+// ---------- favourite stops ----------
+const isFav = id => cfg.favs.some(f => String(f.id) === String(id));
+const starBtn = s => { const on = isFav(s.id);
+  return `<button type="button" class="star" data-fav="${esc(s.id)}" aria-pressed="${on}" aria-label="${esc(t(on ? 'Remove {0} from favourites' : 'Add {0} to favourites', s.name))}">${on ? '★' : '☆'}</button>`; };
+$('blist').addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (!b) return;
+  const id = b.dataset.fav, s = board.find(x => String(x.id) === id) || {}, src = bpick && String(bpick.id) === id ? bpick : s;
+  cfg.favs = isFav(id) ? cfg.favs.filter(f => String(f.id) !== id) : [...cfg.favs, {id, name:src.name, lat:src.lat, lon:src.lon}];
+  save(); held = false; tick(); });
 
 // hundredths need more than one paint per second
 function frame(){
   if (!document.hidden) {
     const now = Date.now();
-    if (tab === 'main' && clockCs && clockAt != null) setClock(clockAt - now, true);
-    else if (tab === 'board') for (const b of $('board').querySelectorAll('[data-cs]')) b.textContent = fmt(+b.dataset.start - now, true);
+    if (tab !== 'board' && clockCs && clockAt != null) setClock(clockAt - now, true);
   }
   requestAnimationFrame(frame);
 }
@@ -633,19 +1082,23 @@ function setMode(m){
 function setHome(m, note){
   hmode = m;
   $('hStop').setAttribute('aria-pressed', m === 'stop'); $('hHere').setAttribute('aria-pressed', m === 'here');
-  $('homeNote').textContent = note != null ? note : m === 'here' && hfix ? `Home is this exact spot (±${Math.round(hfix.acc || 0)} m).`
-    : 'Home is within a few minutes’ walk of your stop.';
+  $('homeNote').textContent = note != null ? note : m === 'here' && hfix ? t('Home is this exact spot (±{0} m).', Math.round(hfix.acc || 0))
+    : t('Home is within a few minutes’ walk of your stop.');
 }
 
+let space = 80;
+function setPace(p){ space = +p || 80; for (const b of $('pace').children) b.setAttribute('aria-pressed', +b.dataset.p === space); }
+$('pace').onclick = e => { const b = e.target.closest('button'); if (b) setPace(b.dataset.p); };
 function openSet(){
   pick = cfg.id ? {id:cfg.id, name:cfg.name} : null;
   dpick = cfg.dest ? {id:cfg.dest, name:cfg.destName} : null;
   hfix = cfg.home && cfg.home.src === 'here' ? cfg.home : null;
   setMode(cfg.mode || 'near'); setHome(hfix ? 'here' : 'stop');
   if (pick && mode === 'near') $('hits').innerHTML = hitBtn(pick, true, cfg.walk + ' min');
-  $('walk').value = cfg.walk; $('buf').value = cfg.buf; $('track').checked = cfg.track !== false; $('autoWalk').checked = cfg.autoWalk !== false;
+  $('walk').value = cfg.walk; $('buf').value = cfg.buf; $('track').checked = cfg.track !== false; $('autoWalk').checked = cfg.autoWalk !== false; $('stats').checked = cfg.stats === true; setPace(cfg.pace);
   $('dq').value = dpick ? dpick.name : ''; $('dhits').innerHTML = '';
   $('lines').value = cfg.lines; $('dir').value = cfg.dir; $('msg').textContent = '';
+  paintInstall();
   try { dlg.showModal(); } catch(e){ dlg.setAttribute('open',''); }
 }
 const closeSet = () => dlg.close ? dlg.close() : dlg.removeAttribute('open');
@@ -662,34 +1115,34 @@ $('mNear').onclick = () => setMode('near');
 $('mPick').onclick = () => setMode('pick');
 $('hStop').onclick = () => setHome('stop');
 $('hHere').onclick = () => {
-  if (!navigator.geolocation) { setHome('stop', 'Location isn’t available here.'); return; }
-  setHome('here', 'Locating…');
+  if (!navigator.geolocation) { setHome('stop', t('Location isn’t available here.')); return; }
+  setHome('here', t('Locating…'));
   navigator.geolocation.getCurrentPosition(p => {
     hfix = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy, src:'here'}; setHome('here');
-  }, () => setHome('stop', 'Location blocked. Home stays around your stop.'), {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+  }, () => setHome('stop', t('Location blocked. Home stays around your stop.')), {enableHighAccuracy:true, timeout:15000, maximumAge:0});
 };
 $('locate').onclick = () => {
-  if (!navigator.geolocation) { $('fromMsg').textContent = 'Location isn’t available here. Pick a stop instead.'; return; }
-  $('fromMsg').textContent = ''; $('locate').textContent = 'Locating…';
+  if (!navigator.geolocation) { $('fromMsg').textContent = t('Location isn’t available here. Pick a stop instead.'); return; }
+  $('fromMsg').textContent = ''; $('locate').textContent = t('Locating…');
   navigator.geolocation.getCurrentPosition(async p => {
-    $('locate').textContent = 'Use my location';
+    $('locate').textContent = t('Use my location');
     try {
       const r = await fetch(`${API}locations?x=${p.coords.latitude}&y=${p.coords.longitude}&type=station`);
       const d = await r.json();
       const st = (d.stations||[]).filter(s => s.id && s.distance != null).slice(0, 5)
         .map(s => ({id:s.id, name:s.name, walk:walkFor(s.distance), ...coordOf(s)}));
-      if (!st.length) { $('fromMsg').textContent = 'No stops nearby. Pick one instead.'; return; }
+      if (!st.length) { $('fromMsg').textContent = t('No stops nearby. Pick one instead.'); return; }
       pick = st[0]; $('walk').value = st[0].walk;
       $('hits').innerHTML = st.map((s,i) => hitBtn(s, i === 0, s.walk + ' min')).join('');
-    } catch(e) { $('fromMsg').textContent = 'Couldn’t reach the timetable.'; }
-  }, () => { $('locate').textContent = 'Use my location'; $('fromMsg').textContent = 'Location blocked. Allow it, or pick a stop.'; },
+    } catch(e) { $('fromMsg').textContent = t('Couldn’t reach the timetable.'); }
+  }, () => { $('locate').textContent = t('Use my location'); $('fromMsg').textContent = t('Location blocked. Allow it, or pick a stop.'); },
   {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
 };
 $('q').oninput = e => { pick = null; clearTimeout(tq); const v = e.target.value.trim();
   tq = setTimeout(async () => { if (v.length < 2) { $('hits').innerHTML=''; return; }
     try { const st = await findStations(v, 'station'); $('hits').innerHTML = st.map(s => hitBtn(s, false)).join('');
-      $('fromMsg').textContent = st.length ? '' : 'Nothing found. Try “Town, Stop”.'; }
-    catch(e){ $('fromMsg').textContent = 'Search failed. Check your connection.'; } }, 300); };
+      $('fromMsg').textContent = st.length ? '' : t('Nothing found. Try “Town, Stop”.'); }
+    catch(e){ $('fromMsg').textContent = t('Search failed. Check your connection.'); } }, 300); };
 const pickFrom = b => ({id:b.dataset.id, name:b.dataset.name, lat:b.dataset.lat, lon:b.dataset.lon});
 $('hits').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   pick = pickFrom(b); if (b.dataset.walk) $('walk').value = b.dataset.walk;
@@ -704,31 +1157,156 @@ $('dhits').onclick = e => { const b = e.target.closest('button'); if (!b) return
 
 $('f').onsubmit = e => {
   e.preventDefault();
-  if (!pick) { $('msg').textContent = 'Choose a stop first.'; return; }
-  if ($('dq').value.trim() && !dpick) { $('msg').textContent = 'Pick the destination from the list, or clear it.'; return; }
+  if (!pick) { $('msg').textContent = t('Choose a stop first.'); return; }
+  if ($('dq').value.trim() && !dpick) { $('msg').textContent = t('Pick the destination from the list, or clear it.'); return; }
   const n = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
   const sameStop = String(pick.id) === String(cfg.id);
   const home = hmode === 'here' && hfix ? hfix
     : pick.lat ? {lat:+pick.lat, lon:+pick.lon, src:'stop'}
     : sameStop && cfg.home && cfg.home.src === 'stop' ? cfg.home : null;
-  cfg = {mode, id:pick.id, name:pick.name, walk:n($('walk').value,0,60,5), buf:n($('buf').value,0,15,1),
+  cfg = {...cfg, mode, id:pick.id, name:pick.name, walk:n($('walk').value,0,60,5), buf:n($('buf').value,0,15,1),
     dest: dpick ? dpick.id : null, destName: dpick ? dpick.name : null, lines:$('lines').value, dir:$('dir').value,
-    track: $('track').checked, home, autoWalk: $('autoWalk').checked,
+    track: $('track').checked, home, autoWalk: $('autoWalk').checked, stats: $('stats').checked, pace: space, schedules: cfg.schedules || [], recent: cfg.recent || [],
     stop: pick.lat ? {lat:+pick.lat, lon:+pick.lon} : sameStop ? cfg.stop : null};
-  save(); closeSet();
+  save(); closeSet(); visit();
+  for (const n of near) n.walk = walkFor(n.dist);
   if (cfg.track) startWatch(); else stopWatch();
-  away = isAway(); deps = []; loaded = false; board = []; boardAt = 0; walks.clear(); routedAt = null;
+  away = isAway(); deps = []; loaded = false; hdeps = []; hloaded = false; board = []; boardAt = 0; walks.clear(); routedAt = null;
+  if (away) loadHome(); else if (tab === 'home') tab = 'main';
   paintTabs(); tick(); load(); ensureHome(); routeWalks(true);
 };
 $('close').onclick = closeSet;
+
+const sdlg = $('sched');
+let sedit = null, sdpick = null, tsq;
+const DAYS = [[1,'Mo'],[2,'Tu'],[3,'We'],[4,'Th'],[5,'Fr'],[6,'Sa'],[0,'Su']];
+function openSched(sc){
+  sedit = sc || null; sdpick = sc && sc.dest ? {id:sc.dest, name:sc.destName} : null;
+  $('sTitle').textContent = t(sc ? 'Edit schedule' : 'New schedule');
+  $('sName').value = sc ? sc.name : '';
+  const days = sc ? sc.days : [1, 2, 3, 4, 5];
+  $('sDays').innerHTML = DAYS.map(([d, l]) => `<button type="button" data-d="${d}" aria-pressed="${days.includes(d)}">${t(l)}</button>`).join('');
+  $('sFrom').value = sc ? sc.from : '07:00'; $('sTo').value = sc ? sc.to : '09:00';
+  $('sdq').value = sdpick ? sdpick.name : ''; $('sdhits').innerHTML = '';
+  $('sLines').value = sc ? sc.lines || '' : ''; $('sDir').value = sc ? sc.dir || '' : '';
+  $('sBuf').value = sc && sc.buf != null ? sc.buf : cfg.buf;
+  $('sDel').hidden = !sc; $('sMsg').textContent = '';
+  try { sdlg.showModal(); } catch(e){ sdlg.setAttribute('open', ''); }
+}
+const closeSched = () => sdlg.close ? sdlg.close() : sdlg.removeAttribute('open');
+const refreshLeave = () => { effKey = ''; lchipsHtml = ''; tick(); };
+$('sClose').onclick = closeSched;
+$('sDays').onclick = e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
+$('sdq').oninput = e => { sdpick = null; clearTimeout(tsq); const v = e.target.value.trim();
+  tsq = setTimeout(async () => { if (v.length < 2) { $('sdhits').innerHTML = ''; return; }
+    try { const st = await findStations(v, 'all'); $('sdhits').innerHTML = st.map(s => hitBtn(s, false)).join(''); } catch(e){} }, 300); };
+$('sdhits').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  sdpick = pickFrom(b); $('sdq').value = sdpick.name;
+  for (const x of $('sdhits').children) x.setAttribute('aria-pressed', x === b); };
+$('sf').onsubmit = e => {
+  e.preventDefault();
+  const name = $('sName').value.trim();
+  const days = [...$('sDays').children].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => +b.dataset.d);
+  const msg = x => { $('sMsg').textContent = x; };
+  if (!name) return msg(t('Give it a name.'));
+  if (!days.length) return msg(t('Pick at least one day.'));
+  if ($('sdq').value.trim() && !sdpick) return msg(t('Pick the destination from the list, or clear it.'));
+  const b = parseInt($('sBuf').value, 10);
+  const sc = {id: sedit ? sedit.id : 's' + Date.now().toString(36), name, days,
+    from: $('sFrom').value || '00:00', to: $('sTo').value || '00:00',
+    dest: sdpick ? sdpick.id : null, destName: sdpick ? sdpick.name : null,
+    lines: $('sLines').value, dir: $('sDir').value, buf: isNaN(b) ? cfg.buf : Math.min(15, Math.max(0, b))};
+  cfg.schedules = sedit ? cfg.schedules.map(x => x.id === sc.id ? sc : x) : [...(cfg.schedules || []), sc];
+  save(); closeSched(); refreshLeave();
+};
+$('sDel').onclick = () => {
+  if (!sedit) return;
+  cfg.schedules = cfg.schedules.filter(x => x.id !== sedit.id);
+  if (schedPick === sedit.id) schedPick = 'auto';
+  save(); closeSched(); refreshLeave();
+};
+// schedule chips: tap to switch, tap the active one again to edit it
+$('lchips').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'new') return openSched();
+  const sc = (cfg.schedules || []).find(x => x.id === k);
+  if (sc && (schedPick === k || b.dataset.on === 'true')) return openSched(sc);
+  schedPick = k; refreshLeave(); };
 $('openSet').onclick = openSet;
 $('tMain').onclick = () => setTab('main');
+$('tHome').onclick = () => setTab('home');
 $('tBoard').onclick = () => setTab('board');
+let tbq;
+$('bq').oninput = e => { clearTimeout(tbq); const v = e.target.value.trim();
+  tbq = setTimeout(async () => { if (v.length < 2) { $('bhits').innerHTML = ''; return; }
+    try { const st = await findStations(v, 'station');
+      $('bhits').innerHTML = st.length ? st.map(s => hitBtn(s, false)).join('') : `<p class="bnote">${t('Nothing found. Try “Town, Stop”.')}</p>`; }
+    catch(e) { $('bhits').innerHTML = `<p class="bnote">${t('Search failed. Check your connection.')}</p>`; } }, 300); };
+function showPlace(pl){
+  bpick = pl; $('bq').value = ''; $('bhits').innerHTML = ''; $('bq').blur();
+  board = []; boardAt = 0; tick(); loadBoard(); routeWalks(true);
+}
+$('bhits').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const pl = pickFrom(b);
+  // remember the last five searched stops as places to switch to
+  cfg.recent = [pl, ...(cfg.recent || []).filter(r => String(r.id) !== String(pl.id) && String(r.id) !== String(cfg.id))].slice(0, 5); save();
+  showPlace(pl); };
+$('bchips').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'near') showPlace(null);
+  else if (k === 'home') showPlace({id:cfg.id, name:cfg.name, lat:cfg.stop && cfg.stop.lat, lon:cfg.stop && cfg.stop.lon});
+  else showPlace([...cfg.favs, ...(cfg.recent || [])].find(r => String(r.id) === k) || null); };
+
+for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => {
+  cfg.lang = b.dataset.lang; save(); applyLang(); setHome(hmode); paintInstall(); tick(); };
+
+// ---------- home screen ----------
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let askInstall = null;
+function paintInstall(){
+  $('install').hidden = standalone() || !askInstall;
+  $('installNote').textContent = iOS && !standalone() ? t('On iPhone: tap Share, then “Add to Home Screen”.') : '';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); askInstall = e; paintInstall(); });
+addEventListener('appinstalled', () => { askInstall = null; paintInstall(); });
+$('install').onclick = async () => { const p = askInstall; if (!p) return; askInstall = null; await p.prompt(); paintInstall(); };
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- visits ----------
+// Only with the user's yes in Setup (off by default). Before that nothing is stored for it and GoatCounter is never contacted.
+// At most once a day per device:
+//   leave-now/neu, leave-now/wieder   first counted visit, or back on a later day
+//   leave-now/homescreen              opened from the home screen icon
+let gcAsked = false;
+function visit(){
+  try {
+    if (!cfg.stats) { localStorage.removeItem('leavenow_visit'); return; }
+    if (location.hostname !== '24times26.github.io') return;
+    if (!(window.goatcounter && window.goatcounter.count)) {
+      if (gcAsked) return; gcAsked = true;
+      window.goatcounter = {no_onload:true};
+      const el = document.createElement('script');
+      el.async = true; el.src = 'https://gc.zgo.at/count.js'; el.dataset.goatcounter = 'https://24times26.goatcounter.com/count';
+      el.onload = visit; el.onerror = () => { gcAsked = false; };
+      document.head.append(el); return;
+    }
+    const d = new Date().toDateString(), l = localStorage.getItem('leavenow_visit');
+    if (l === d) return;
+    const count = path => window.goatcounter.count({path, title:path, event:true});
+    count(l ? 'leave-now/wieder' : 'leave-now/neu');
+    if (standalone()) count('leave-now/homescreen');
+    localStorage.setItem('leavenow_visit', d);
+  } catch(e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) visit(); });
+visit();
 
 setInterval(tick, 1000);
 setInterval(load, POLL);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 15000) load(); });
 requestAnimationFrame(frame);
+applyLang();
 paintTabs();
 if (cfg.id) { load(); ensureHome(); startWatch(); } else openSet();
 }
